@@ -1,0 +1,397 @@
+'use client';
+
+import { useState } from 'react';
+import { Store, ServiceConfig } from '@/lib/types';
+import { ACCENT_PRESETS } from '@/lib/constants';
+import { getStorePlanStatus } from '@/lib/store-utils';
+import { CompressedImageResult } from '@/lib/image-compressor';
+import { createClient } from '@/lib/supabase/client';
+import { updateStoreSettingsAction } from '@/app/(dashboard)/actions';
+import { ImageUploadField } from './ImageUploadField';
+import { UpgradeModal } from './UpgradeModal';
+import { Check, CreditCard, Loader2, Save, Sparkles } from 'lucide-react';
+
+interface SettingsClientProps {
+  store: Store;
+}
+
+export function SettingsClient({ store }: SettingsClientProps) {
+  const [name, setName] = useState(store.name);
+  const [tagline, setTagline] = useState(store.tagline || '');
+  const [city, setCity] = useState(store.city || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    store.whatsapp_number.replace(/^91/, '')
+  );
+  const [instagramHandle, setInstagramHandle] = useState(store.instagram_handle || '');
+  const [accentColor, setAccentColor] = useState(store.accent_color || '#DC4405');
+  const [logoUrl, setLogoUrl] = useState<string | null>(store.logo_url);
+  const [compressedLogo, setCompressedLogo] = useState<CompressedImageResult | null>(null);
+
+  const [serviceConfig, setServiceConfig] = useState<ServiceConfig>(
+    store.service_config || {
+      slots: ['morning', 'afternoon', 'evening'],
+      modes: ['studio', 'home_visit'],
+    }
+  );
+
+  const [saving, setSaving] = useState(false);
+  const [savedToast, setSavedToast] = useState(false);
+  const [error, setError] = useState('');
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+
+  const planStatus = getStorePlanStatus(store);
+
+  const toggleSlot = (slot: 'morning' | 'afternoon' | 'evening') => {
+    setServiceConfig((prev) => {
+      const exists = prev.slots.includes(slot);
+      const nextSlots = exists
+        ? prev.slots.filter((s) => s !== slot)
+        : [...prev.slots, slot];
+      return { ...prev, slots: nextSlots.length > 0 ? nextSlots : [slot] };
+    });
+  };
+
+  const toggleMode = (mode: 'studio' | 'home_visit') => {
+    setServiceConfig((prev) => {
+      const exists = prev.modes.includes(mode);
+      const nextModes = exists
+        ? prev.modes.filter((m) => m !== mode)
+        : [...prev.modes, mode];
+      return { ...prev, modes: nextModes.length > 0 ? nextModes : [mode] };
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSavedToast(false);
+
+    try {
+      let finalLogoUrl = logoUrl;
+
+      if (compressedLogo) {
+        const supabase = createClient();
+        const fileId =
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}`;
+        const objectPath = `${store.id}/${fileId}.${compressedLogo.ext}`;
+
+        const { error: uploadErr } = await supabase.storage
+          .from('vyaplink-media')
+          .upload(objectPath, compressedLogo.blob, {
+            contentType: compressedLogo.mimeType,
+            cacheControl: '31536000',
+            upsert: false,
+          });
+
+        if (uploadErr) {
+          setError(`Logo upload failed: ${uploadErr.message}`);
+          setSaving(false);
+          return;
+        }
+
+        const { data } = supabase.storage.from('vyaplink-media').getPublicUrl(objectPath);
+        finalLogoUrl = data.publicUrl;
+        setLogoUrl(finalLogoUrl);
+        setCompressedLogo(null);
+      }
+
+      const res = await updateStoreSettingsAction({
+        name,
+        tagline,
+        city,
+        whatsappNumber,
+        instagramHandle,
+        logoUrl: finalLogoUrl,
+        accentColor,
+        serviceConfig,
+      });
+
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setSavedToast(true);
+        setTimeout(() => setSavedToast(false), 3000);
+      }
+    } catch {
+      setError('Failed to save settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-bold text-lg text-dash-text">Store Settings</h1>
+        <p className="text-xs text-dash-muted">
+          Changes update your live storefront at vyaplink.in/{store.slug} immediately.
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-5">
+        {/* Profile Card */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-4">
+          <h2 className="font-bold text-sm text-dash-text">Shop Profile &amp; Branding</h2>
+
+          <ImageUploadField
+            label="Store Logo"
+            currentUrl={logoUrl}
+            onCompressedFile={(res, previewUrl) => {
+              setCompressedLogo(res);
+              if (!res && previewUrl === null) {
+                setLogoUrl(null);
+              }
+            }}
+          />
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-dash-muted">Business Name *</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-dash-muted">Tagline</label>
+            <input
+              type="text"
+              placeholder="Short description shown under your shop name"
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                WhatsApp Number *
+              </label>
+              <div className="flex items-center bg-dash-bg border border-dash-border rounded-xl overflow-hidden">
+                <span className="pl-3 pr-2 text-xs font-bold text-dash-muted border-r border-dash-border py-2.5">
+                  +91
+                </span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  required
+                  value={whatsappNumber}
+                  onChange={(e) =>
+                    setWhatsappNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  className="w-full px-3 py-2.5 bg-transparent text-dash-text font-semibold focus:outline-none"
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">City</label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-dash-muted">
+              Instagram Handle
+            </label>
+            <div className="flex items-center bg-dash-bg border border-dash-border rounded-xl overflow-hidden">
+              <span className="pl-3.5 pr-1 text-sm font-semibold text-dash-muted">@</span>
+              <input
+                type="text"
+                placeholder="yourhandle"
+                value={instagramHandle}
+                onChange={(e) => setInstagramHandle(e.target.value.replace(/^@/, ''))}
+                className="w-full py-2.5 pr-3.5 bg-transparent text-dash-text focus:outline-none"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
+
+          {/* Accent Color Presets */}
+          <div className="space-y-2 pt-1">
+            <label className="block text-xs font-semibold text-dash-muted">
+              Storefront Accent Color
+            </label>
+            <div className="flex flex-wrap gap-2.5">
+              {ACCENT_PRESETS.map((preset) => (
+                <button
+                  key={preset.hex}
+                  type="button"
+                  onClick={() => setAccentColor(preset.hex)}
+                  title={preset.name}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-transform ${
+                    accentColor === preset.hex
+                      ? 'ring-2 ring-offset-2 ring-dash-text scale-110'
+                      : 'hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: preset.hex }}
+                >
+                  {accentColor === preset.hex && <Check className="w-4 h-4 text-white" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Service Config (Only for Service Stores) */}
+        {store.business_type === 'service' && (
+          <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-4">
+            <h2 className="font-bold text-sm text-dash-text">Booking Slots &amp; Modes</h2>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Available Time Windows
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'morning', label: 'Morning (10am–1pm)' },
+                    { id: 'afternoon', label: 'Afternoon (1pm–5pm)' },
+                    { id: 'evening', label: 'Evening (5pm–8pm)' },
+                  ] as const
+                ).map((s) => {
+                  const active = serviceConfig.slots.includes(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => toggleSlot(s.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                        active
+                          ? 'bg-dash-text text-white border-dash-text'
+                          : 'bg-dash-bg text-dash-muted border-dash-border'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Service Location Modes
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'studio', label: 'In-Studio Visit' },
+                    { id: 'home_visit', label: 'Home Visit' },
+                  ] as const
+                ).map((m) => {
+                  const active = serviceConfig.modes.includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggleMode(m.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                        active
+                          ? 'bg-dash-text text-white border-dash-text'
+                          : 'bg-dash-bg text-dash-muted border-dash-border'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+            {error}
+          </div>
+        )}
+
+        {savedToast && (
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+            <Check className="w-4 h-4" />
+            <span>Settings saved &amp; storefront cache refreshed!</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60 shadow-sm"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>Save Store Settings</span>
+        </button>
+      </form>
+
+      {/* Phase 2 Payments Preview Card */}
+      <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-2 opacity-90">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-dash-primary" />
+            <h2 className="font-bold text-sm text-dash-text">Online Payments</h2>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider">
+            Phase 2 • Coming Soon
+          </span>
+        </div>
+        <p className="text-xs text-dash-muted leading-relaxed">
+          UPI Deep-Links, Razorpay &amp; Cashfree checkout links are scheduled for Phase 2. Right now, zero-fee WhatsApp orders maximize buyer conversion.
+        </p>
+      </div>
+
+      {/* Subscription Card */}
+      <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs flex items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-1.5 font-bold text-sm text-dash-text">
+            <Sparkles className="w-4 h-4 text-orange-600" />
+            <span>
+              Plan:{' '}
+              {planStatus.effectivePlan === 'pro'
+                ? 'Pro'
+                : planStatus.isTrialActive
+                ? `Pro Trial (${planStatus.daysLeft}d left)`
+                : 'Free (5 items max)'}
+            </span>
+          </div>
+          <p className="text-xs text-dash-muted mt-0.5">
+            ₹199/mo or ₹1,999/yr • Removes VyapLink footer &amp; unlocks unlimited items.
+          </p>
+        </div>
+
+        {planStatus.effectivePlan !== 'pro' && (
+          <button
+            type="button"
+            onClick={() => setUpgradeOpen(true)}
+            className="shrink-0 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 active:scale-95 transition-all"
+          >
+            Upgrade
+          </button>
+        )}
+      </div>
+
+      <UpgradeModal
+        isOpen={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        store={store}
+      />
+    </div>
+  );
+}

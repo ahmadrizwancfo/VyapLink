@@ -1,0 +1,104 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import { isSupabaseConfigured } from '@/lib/store-utils';
+import { DEMO_STORE_COOKIE } from '@/lib/constants';
+
+export async function middleware(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({
+    request,
+  });
+
+  const pathname = request.nextUrl.pathname;
+  const hasDemoClaimCookie = Boolean(request.cookies.get(DEMO_STORE_COOKIE)?.value);
+
+  // Allow non-configured local builds or demo-claimed bypass session to pass cleanly
+  if (!isSupabaseConfigured()) {
+    if (
+      !hasDemoClaimCookie &&
+      (pathname.startsWith('/dashboard') || pathname.startsWith('/onboarding'))
+    ) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = '/login';
+      loginUrl.searchParams.set('next', pathname);
+      loginUrl.searchParams.set('setup', 'required');
+      return NextResponse.redirect(loginUrl);
+    }
+    return supabaseResponse;
+  }
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          supabaseResponse = NextResponse.next({
+            request,
+          });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isDashboardRoute = pathname.startsWith('/dashboard');
+  const isOnboardingRoute = pathname.startsWith('/onboarding');
+  const isLoginRoute = pathname === '/login';
+
+  // Temporary local bypass: allow /dashboard if demo claim cookie is set
+  if (!user && hasDemoClaimCookie && isDashboardRoute) {
+    return supabaseResponse;
+  }
+
+  // 1. Unauthenticated access to protected routes -> /login
+  if (!user && (isDashboardRoute || isOnboardingRoute)) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/login';
+    loginUrl.searchParams.set('next', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // 2. Authenticated route guards based on store ownership
+  if (user && (isDashboardRoute || isOnboardingRoute || isLoginRoute)) {
+    const { data: existingStore } = await supabase
+      .from('stores')
+      .select('id')
+      .eq('owner_id', user.id)
+      .limit(1)
+      .maybeSingle();
+
+    if (isDashboardRoute && !existingStore) {
+      const onboardingUrl = request.nextUrl.clone();
+      onboardingUrl.pathname = '/onboarding';
+      return NextResponse.redirect(onboardingUrl);
+    }
+
+    if (isOnboardingRoute && existingStore) {
+      const dashUrl = request.nextUrl.clone();
+      dashUrl.pathname = '/dashboard';
+      return NextResponse.redirect(dashUrl);
+    }
+
+    if (isLoginRoute) {
+      const targetUrl = request.nextUrl.clone();
+      targetUrl.pathname = existingStore ? '/dashboard' : '/onboarding';
+      return NextResponse.redirect(targetUrl);
+    }
+  }
+
+  return supabaseResponse;
+}
+
+export const config = {
+  matcher: ['/dashboard/:path*', '/onboarding/:path*', '/login'],
+};

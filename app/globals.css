@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Surface A: Storefront Base (Warm Boutique & Food) */
+  --store-bg: 36 33% 97%;             /* #FBF9F5: Warm Linen / Cardamom Cream */
+  --store-surface: 0 0% 100%;         /* #FFFFFF: Pure Card White */
+  --store-surface-warm: 38 25% 94%;    /* #F5F1E8: Warm Section Tile */
+  --store-text: 24 10% 10%;           /* #1C1917: Rich Espresso Charcoal */
+  --store-muted: 24 6% 45%;           /* #78716C: Warm Stone Grey */
+  --store-border: 33 20% 90%;         /* #EFECE6: Subtle Warm Border */
+  --store-border-strong: 33 15% 82%;  /* #D8D3CA: Interactive Border */
+
+  /* Merchant Dynamic Brand Accent */
+  --store-accent: #DC4405;
+  --store-accent-soft: #FFF3ED;
+
+  /* FSSAI Standards */
+  --fssai-veg: 142 76% 36%;           /* #15803D */
+  --fssai-veg-bg: 142 70% 96%;        /* #F0FDF4 */
+  --fssai-nonveg: 0 72% 45%;          /* #B91C1C */
+  --fssai-nonveg-bg: 0 80% 97%;       /* #FEF2F2 */
+
+  /* Surface B: Dashboard & Admin Base */
+  --dash-bg: 220 20% 98%;             /* #F8FAFC */
+  --dash-card: 0 0% 100%;
+  --dash-text: 222 47% 11%;           /* #0F172A */
+  --dash-muted: 215 16% 47%;          /* #64748B */
+  --dash-border: 214 32% 91%;         /* #E2E8F0 */
+  --dash-primary: 238 84% 67%;        /* #6366F1 */
+  --dash-primary-hover: 238 84% 59%;
+  --dash-success: 158 64% 42%;        /* #10B981 */
+  --dash-warning: 38 92% 50%;         /* #F59E0B */
+  --dash-destructive: 0 84% 60%;      /* #EF4444 */
+}
+
+/* Safe area padding utilities */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+}
+
+.font-price {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "cv02", "cv03", "tnum";
+}
+
+/* Hide scrollbars for horizontal chip bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

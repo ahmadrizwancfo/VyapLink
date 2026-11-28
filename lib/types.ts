@@ -1,0 +1,75 @@
+export type BusinessType = 'food' | 'service' | 'retail' | 'general';
+export type StorePlan = 'trial' | 'free' | 'pro';
+export type DietaryType = 'veg' | 'non_veg' | null;
+
+export interface ProductVariant {
+  label: string;
+  price: number;
+}
+
+export interface ServiceConfig {
+  slots: ('morning' | 'afternoon' | 'evening')[];
+  modes: ('studio' | 'home_visit')[];
+}
+
+export interface PaymentSettings {
+  mode: 'none' | 'upi' | 'razorpay' | 'cashfree';
+  upi_id?: string | null;
+  razorpay_key_id?: string | null;
+  cashfree_app_id?: string | null;
+}
+
+export interface Store {
+  id: string;
+  owner_id: string | null;
+  slug: string;
+  name: string;
+  tagline: string | null;
+  city: string | null;
+  business_type: BusinessType;
+  whatsapp_number: string;
+  instagram_handle: string | null;
+  logo_url: string | null;
+  accent_color: string;
+  service_config: ServiceConfig;
+  payment_settings: PaymentSettings;
+  plan: StorePlan;
+  trial_ends_at: string;
+  is_claimed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Product {
+  id: string;
+  store_id: string;
+  name: string;
+  description: string | null;
+  category: string;
+  price: number;
+  compare_at_price: number | null;
+  image_url: string | null;
+  dietary_type: DietaryType;
+  variants: ProductVariant[];
+  duration_mins: number | null;
+  is_available: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CartItem {
+  productId: string;
+  productName: string;
+  price: number;
+  quantity: number;
+  selectedVariant?: ProductVariant | null;
+  dietaryType?: DietaryType;
+  durationMins?: number | null;
+}
+
+export interface StoreEventPayload {
+  storeId: string;
+  eventType: 'page_view' | 'whatsapp_order';
+  meta?: Record<string, unknown>;
+}

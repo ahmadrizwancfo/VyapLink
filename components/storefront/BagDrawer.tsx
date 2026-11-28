@@ -1,0 +1,460 @@
+'use client';
+
+import { useState } from 'react';
+import { Store, CartItem } from '@/lib/types';
+import { buildWhatsAppDispatch, CheckoutDetails } from '@/lib/whatsapp';
+import { copyTextSafe } from '@/lib/clipboard';
+import { getStorePlanStatus } from '@/lib/store-utils';
+import { MessageCircle, Copy, Check, Trash2, Calendar, Clock, MapPin } from 'lucide-react';
+
+interface BagDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  store: Store;
+  items: CartItem[];
+  onUpdateQuantity: (productId: string, variantLabel: string | undefined, delta: number) => void;
+  onClearCart: () => void;
+}
+
+export function BagDrawer({
+  isOpen,
+  onClose,
+  store,
+  items,
+  onUpdateQuantity,
+  onClearCart,
+}: BagDrawerProps) {
+  const isFood = store.business_type === 'food';
+  const isService = store.business_type === 'service';
+  const accent = store.accent_color || '#DC4405';
+  const planStatus = getStorePlanStatus(store);
+  const allowedModes = store.service_config?.modes || ['studio', 'home_visit'];
+  const allowedSlots = store.service_config?.slots || ['morning', 'afternoon', 'evening'];
+
+  // Checkout form state
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup' | 'studio' | 'home_visit'>(
+    isService ? (allowedModes[0] || 'studio') : 'delivery'
+  );
+  const [date, setDate] = useState('');
+  const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>(
+    allowedSlots[0] || 'morning'
+  );
+  const [address, setAddress] = useState('');
+  const [customerNote, setCustomerNote] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  if (!isOpen) return null;
+
+  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const totalDuration = items.reduce((sum, item) => sum + (item.durationMins || 0) * item.quantity, 0);
+
+  const handleCheckout = () => {
+    if (!customerName.trim()) {
+      setErrorMsg('Please enter your name');
+      return;
+    }
+    if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+      setErrorMsg('Please enter a valid 10-digit phone number');
+      return;
+    }
+    if ((isFood || isService) && !date) {
+      setErrorMsg(isService ? 'Please select your preferred date' : 'Please select delivery/pickup date');
+      return;
+    }
+    if (fulfillmentType === 'delivery' || fulfillmentType === 'home_visit') {
+      if (!address.trim()) {
+        setErrorMsg('Please enter your delivery/visit address');
+        return;
+      }
+    }
+
+    setErrorMsg('');
+
+    const details: CheckoutDetails = {
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      fulfillmentType,
+      date,
+      timeSlot,
+      address: address.trim(),
+      customerNote: customerNote.trim(),
+    };
+
+    const dispatch = buildWhatsAppDispatch(store, items, details);
+
+    // If text exceeds mobile intent limits, auto-copy full receipt to clipboard
+    if (dispatch.isTooLong) {
+      void copyTextSafe(dispatch.fullReceiptText);
+      setCopied(true);
+    }
+
+    // Fire-and-forget non-blocking telemetry via sendBeacon
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      try {
+        const payload = JSON.stringify({
+          storeId: store.id,
+          eventType: 'whatsapp_order',
+          meta: {
+            cartValue: totalAmount,
+            itemCount: items.length,
+            businessType: store.business_type,
+          },
+        });
+        const blob = new Blob([payload], { type: 'application/json' });
+        navigator.sendBeacon('/api/events', blob);
+      } catch (err) {
+        console.warn('sendBeacon failed:', err);
+      }
+    }
+
+    // Direct synchronous navigation (preserves user gesture activation on iOS WebView)
+    window.location.href = dispatch.whatsappUrl;
+  };
+
+  const handleCopyOnly = async () => {
+    const details: CheckoutDetails = {
+      customerName: customerName.trim() || 'Guest Customer',
+      customerPhone: customerPhone.trim() || 'N/A',
+      fulfillmentType,
+      date,
+      timeSlot,
+      address: address.trim(),
+      customerNote: customerNote.trim(),
+    };
+
+    const dispatch = buildWhatsAppDispatch(store, items, details);
+    await copyTextSafe(dispatch.fullReceiptText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+      <div className="fixed inset-0" onClick={onClose} />
+
+      <div className="relative z-10 w-full max-w-md max-h-[85dvh] bg-store-surface rounded-t-mobile-drawer shadow-store-drawer flex flex-col overflow-hidden animate-drawer-slide-up pb-safe">
+        {/* Touch Drag-Handle */}
+        <div className="w-full flex items-center justify-center pt-3 pb-2 cursor-grab">
+          <div className="w-10 h-1 rounded-full bg-store-border-strong" />
+        </div>
+
+        {/* Header */}
+        <div className="px-5 py-2.5 border-b border-store-border flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h2 className="font-bold text-base text-store-text">
+              {isService ? 'Booking Request' : 'Your Bag'}
+            </h2>
+            <span className="text-xs text-store-muted bg-store-surface-warm px-2 py-0.5 rounded-full font-semibold">
+              {items.length} {items.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-store-muted hover:bg-store-surface-warm font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Scrollable Content Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {items.length === 0 ? (
+            <div className="py-12 text-center text-store-muted">
+              <p className="text-sm font-medium">Your bag is empty.</p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="mt-3 text-xs font-bold text-store-accent underline underline-offset-4"
+              >
+                Browse catalog
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Cart Line Items */}
+              <div className="space-y-3">
+                {items.map((item) => (
+                  <div
+                    key={`${item.productId}-${item.selectedVariant?.label || 'default'}`}
+                    className="flex items-center justify-between p-3 rounded-xl bg-store-surface-warm/70 border border-store-border/80"
+                  >
+                    <div className="min-w-0 flex-1 pr-3">
+                      <h4 className="font-semibold text-xs text-store-text truncate">
+                        {item.productName}
+                      </h4>
+                      {item.selectedVariant && (
+                        <span className="text-[11px] text-store-muted block">
+                          {item.selectedVariant.label}
+                        </span>
+                      )}
+                      <span className="font-price font-bold text-xs text-store-text mt-0.5 block">
+                        ₹{Number(item.price).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+
+                    {/* Quantity Stepper */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.productId, item.selectedVariant?.label, -1)}
+                        className="w-7 h-7 rounded-lg bg-white border border-store-border flex items-center justify-center text-xs font-bold text-store-text hover:bg-store-bg active:scale-95"
+                      >
+                        -
+                      </button>
+                      <span className="font-price font-bold text-xs w-4 text-center">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.productId, item.selectedVariant?.label, 1)}
+                        className="w-7 h-7 rounded-lg bg-white border border-store-border flex items-center justify-center text-xs font-bold text-store-text hover:bg-store-bg active:scale-95"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Service Total Duration summary */}
+              {isService && totalDuration > 0 && (
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-store-muted bg-store-surface-warm px-3 py-2 rounded-xl">
+                  <Clock className="w-4 h-4 text-store-muted" />
+                  <span>Estimated Total Duration: {totalDuration} mins</span>
+                </div>
+              )}
+
+              {/* Fulfillment Options */}
+              <div className="space-y-3 pt-2 border-t border-store-border">
+                <label className="block text-xs font-bold uppercase tracking-wider text-store-muted">
+                  {isService ? 'Appointment Mode' : 'Fulfillment Type'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {isService ? (
+                    <>
+                      {allowedModes.includes('studio') && (
+                        <button
+                          type="button"
+                          onClick={() => setFulfillmentType('studio')}
+                          className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all ${
+                            fulfillmentType === 'studio'
+                              ? 'bg-store-text text-white border-store-text shadow-sm'
+                              : 'bg-white text-store-muted border-store-border'
+                          }`}
+                        >
+                          In-Studio Visit
+                        </button>
+                      )}
+                      {allowedModes.includes('home_visit') && (
+                        <button
+                          type="button"
+                          onClick={() => setFulfillmentType('home_visit')}
+                          className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all ${
+                            fulfillmentType === 'home_visit'
+                              ? 'bg-store-text text-white border-store-text shadow-sm'
+                              : 'bg-white text-store-muted border-store-border'
+                          }`}
+                        >
+                          Home Visit
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setFulfillmentType('delivery')}
+                        className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all ${
+                          fulfillmentType === 'delivery'
+                            ? 'bg-store-text text-white border-store-text shadow-sm'
+                            : 'bg-white text-store-muted border-store-border'
+                        }`}
+                      >
+                        Home Delivery
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFulfillmentType('pickup')}
+                        className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all ${
+                          fulfillmentType === 'pickup'
+                            ? 'bg-store-text text-white border-store-text shadow-sm'
+                            : 'bg-white text-store-muted border-store-border'
+                        }`}
+                      >
+                        Store Pickup
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Date & Time Slot selection */}
+              {(isFood || isService) && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-store-muted mb-1">
+                      {isService ? 'Preferred Appointment Date *' : 'Delivery / Pickup Date *'}
+                    </label>
+                    <input
+                      type="date"
+                      value={date}
+                      min={new Date().toISOString().split('T')[0]}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full text-base px-3.5 py-2.5 bg-store-bg border border-store-border rounded-xl text-store-text focus:outline-none focus:ring-1 focus:ring-store-accent"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+
+                  {isService && (
+                    <div>
+                      <label className="block text-xs font-bold text-store-muted mb-1">
+                        Preferred Time Slot *
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { id: 'morning', label: 'Morning', sub: '10am–1pm' },
+                          { id: 'afternoon', label: 'Afternoon', sub: '1pm–5pm' },
+                          { id: 'evening', label: 'Evening', sub: '5pm–8pm' },
+                        ]
+                          .filter((slot) => allowedSlots.includes(slot.id as any))
+                          .map((slot) => (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            onClick={() => setTimeSlot(slot.id as any)}
+                            className={`p-2 rounded-xl border text-center transition-all ${
+                              timeSlot === slot.id
+                                ? 'border-store-text bg-store-surface-warm font-bold text-store-text'
+                                : 'border-store-border bg-white text-store-muted'
+                            }`}
+                          >
+                            <span className="block text-xs">{slot.label}</span>
+                            <span className="block text-[10px] text-store-muted">{slot.sub}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Customer Contact Details (16px font-size to prevent iOS zoom) */}
+              <div className="space-y-2.5 pt-2 border-t border-store-border">
+                <label className="block text-xs font-bold uppercase tracking-wider text-store-muted">
+                  Your Details
+                </label>
+                <input
+                  type="text"
+                  placeholder="Your Full Name *"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="w-full text-base px-3.5 py-2.5 bg-store-bg border border-store-border rounded-xl text-store-text placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                  style={{ fontSize: '16px' }}
+                />
+                <input
+                  type="tel"
+                  placeholder="WhatsApp Mobile Number (e.g. 9876543210) *"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  className="w-full text-base px-3.5 py-2.5 bg-store-bg border border-store-border rounded-xl text-store-text placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                  style={{ fontSize: '16px' }}
+                />
+
+                {(fulfillmentType === 'delivery' || fulfillmentType === 'home_visit') && (
+                  <textarea
+                    rows={2}
+                    placeholder="Full Address (House/Flat No, Landmark, Area, City) *"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="w-full text-base px-3.5 py-2.5 bg-store-bg border border-store-border rounded-xl text-store-text placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                    style={{ fontSize: '16px' }}
+                  />
+                )}
+
+                <input
+                  type="text"
+                  placeholder={
+                    isFood
+                      ? 'Note for kitchen (e.g. "Message on cake: Happy Birthday")'
+                      : isService
+                      ? 'Special request / specific time requirement'
+                      : 'Special shipping instruction'
+                  }
+                  value={customerNote}
+                  onChange={(e) => setCustomerNote(e.target.value)}
+                  className="w-full text-base px-3.5 py-2.5 bg-store-bg border border-store-border rounded-xl text-store-text placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+
+              {/* Error banner */}
+              {errorMsg && (
+                <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-700">
+                  ⚠️ {errorMsg}
+                </div>
+              )}
+
+              {/* Price Breakdown */}
+              <div className="pt-2 border-t border-store-border flex items-baseline justify-between">
+                <span className="font-bold text-sm text-store-muted">Total Payable:</span>
+                <span className="font-price font-bold text-xl text-store-text">
+                  ₹{Number(totalAmount).toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              {/* Primary WhatsApp Action & Copy Fallback */}
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCheckout}
+                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all"
+                  style={{ backgroundColor: '#25D366' }}
+                >
+                  <MessageCircle className="w-5 h-5 fill-white text-white" />
+                  <span>Send Order via WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyOnly}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs text-store-muted bg-store-surface-warm border border-store-border hover:bg-store-border/40 flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-4 h-4 text-emerald-600" />
+                      <span className="text-emerald-700">Order text copied to clipboard!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" />
+                      <span>Copy Order Text</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Free Plan Badge */}
+              {!planStatus.isProActive && (
+                <div className="pt-3 pb-1 text-center border-t border-store-border/60">
+                  <a
+                    href="https://vyaplink.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-store-muted hover:text-store-text transition-colors"
+                  >
+                    <span>⚡ Powered by</span>
+                    <span className="text-store-accent font-bold">VyapLink</span>
+                  </a>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
