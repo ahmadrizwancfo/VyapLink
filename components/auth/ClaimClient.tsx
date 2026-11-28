@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { BusinessType } from '@/lib/types';
-import { claimStoreBypassAction } from '@/app/(auth)/claim/[token]/actions';
-import { InstagramEscapeBanner } from '@/components/auth/InstagramEscapeBanner';
+import { createClient } from '@/lib/supabase/client';
+import { claimStoreAction } from '@/app/(auth)/claim/[token]/actions';
+import { OtpInput } from '@/components/auth/OtpInput';
+import {
+  InstagramEscapeBanner,
+  useIsInAppWebView,
+} from '@/components/auth/InstagramEscapeBanner';
 import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  Mail,
   MapPin,
   Package,
   ShieldCheck,
@@ -31,19 +37,136 @@ export interface ClaimPreviewData {
 interface ClaimClientProps {
   rawToken: string;
   preview: ClaimPreviewData;
+  authenticatedEmail: string | null;
 }
 
-export function ClaimClient({ rawToken, preview }: ClaimClientProps) {
-  const [claiming, setClaiming] = useState(false);
-  const [error, setError] = useState('');
+function GoogleIcon() {
+  return (
+    <svg className="w-4 h-4" viewBox="0 0 24 24">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.04 21.18 7.21 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.03 14.04c-.25-.74-.39-1.53-.39-2.34s.14-1.6.39-2.34V6.22H1.03C.37 7.53 0 9.01 0 11.7s.37 4.17 1.03 5.48l4-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.79 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.04 2.82 1.03 6.96l4 3.14C6.01 7.16 8.76 4.75 12 4.75Z"
+      />
+    </svg>
+  );
+}
 
-  const handleClaim = async () => {
-    setClaiming(true);
+export function ClaimClient({
+  rawToken,
+  preview,
+  authenticatedEmail,
+}: ClaimClientProps) {
+  const { isInAppWebView } = useIsInAppWebView();
+  const [step, setStep] = useState<'email' | 'otp' | 'ready'>(
+    authenticatedEmail ? 'ready' : 'email'
+  );
+  const [email, setEmail] = useState(authenticatedEmail || '');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [resendSeconds, setResendSeconds] = useState(0);
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendSeconds]);
+
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    setLoading(true);
     setError('');
-    const res = await claimStoreBypassAction(rawToken);
+    try {
+      const supabase = createClient();
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          shouldCreateUser: true,
+        },
+      });
+      if (otpError) {
+        setError(otpError.message);
+      } else {
+        setStep('otp');
+        setResendSeconds(30);
+      }
+    } catch {
+      setError('Network error sending verification code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyAndClaim = async (code: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const supabase = createClient();
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code,
+        type: 'email',
+      });
+
+      if (verifyError) {
+        setError('Invalid or expired 6-digit code. Please check and try again.');
+        setLoading(false);
+        return;
+      }
+
+      const res = await claimStoreAction(rawToken);
+      if (res?.error) {
+        setError(res.error);
+        setLoading(false);
+      }
+    } catch {
+      setError('Could not complete store claim. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  const handleAuthenticatedClaim = async () => {
+    setLoading(true);
+    setError('');
+    const res = await claimStoreAction(rawToken);
     if (res?.error) {
       setError(res.error);
-      setClaiming(false);
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleClaimSignIn = async () => {
+    setLoading(true);
+    setError('');
+    const supabase = createClient();
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+          `/claim/${rawToken}`
+        )}`,
+      },
+    });
+    if (oauthError) {
+      setError(oauthError.message);
+      setLoading(false);
     }
   };
 
@@ -130,51 +253,173 @@ export function ClaimClient({ rawToken, preview }: ClaimClientProps) {
                 <span>Includes Free 14-Day Pro Trial</span>
               </div>
               <p className="text-indigo-800">
-                Claiming transfers full ownership to you, unlocks your seller dashboard, and keeps all items live on WhatsApp.
+                Verify your email below to transfer full ownership, unlock your dashboard, and start your 14-day Pro trial.
               </p>
             </div>
 
-            {error && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
-                {error}
+            {/* Step 1: Email Entry */}
+            {step === 'email' && (
+              <form onSubmit={handleSendOtp} className="space-y-3.5 pt-1">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="claim-email"
+                    className="block text-xs font-semibold text-dash-muted"
+                  >
+                    Enter your Email to Claim Ownership
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-dash-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="claim-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="owner@yourshop.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full pl-10 pr-3.5 py-3 bg-dash-bg border border-dash-border rounded-xl text-dash-text placeholder:text-dash-muted/60 focus:outline-none focus:border-dash-primary focus:ring-2 focus:ring-dash-primary/15"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 shadow-sm"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Send 6-Digit Code &amp; Claim</span>
+                </button>
+
+                {!isInAppWebView && (
+                  <>
+                    <div className="relative flex items-center py-1">
+                      <div className="flex-grow border-t border-dash-border" />
+                      <span className="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-dash-muted">
+                        or
+                      </span>
+                      <div className="flex-grow border-t border-dash-border" />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={handleGoogleClaimSignIn}
+                      className="w-full py-3 px-4 rounded-xl bg-white border border-dash-border text-dash-text font-semibold text-sm hover:bg-slate-50 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 disabled:opacity-60"
+                    >
+                      <GoogleIcon />
+                      <span>Continue with Google</span>
+                    </button>
+                  </>
+                )}
+              </form>
+            )}
+
+            {/* Step 2: 6-Digit Email OTP */}
+            {step === 'otp' && (
+              <div className="space-y-4 pt-1">
+                <p className="text-xs text-center text-dash-muted">
+                  Enter the 6-digit code sent to <strong className="text-dash-text">{email}</strong>
+                </p>
+
+                <OtpInput
+                  onComplete={handleVerifyAndClaim}
+                  disabled={loading}
+                  hasError={Boolean(error)}
+                />
+
+                {loading && (
+                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-dash-primary">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying code &amp; claiming store...</span>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 text-center">
+                    {error}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-xs pt-2 border-t border-dash-border">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('email');
+                      setError('');
+                    }}
+                    className="font-semibold text-dash-muted hover:text-dash-text"
+                  >
+                    ← Change email
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={resendSeconds > 0 || loading}
+                    onClick={() => handleSendOtp()}
+                    className="font-bold text-dash-primary disabled:text-dash-muted"
+                  >
+                    {resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'}
+                  </button>
+                </div>
               </div>
             )}
 
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                disabled={claiming}
-                onClick={handleClaim}
-                className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 shadow-sm"
-              >
-                {claiming ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Transferring Ownership...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>Claim Store (Bypass Auth Demo)</span>
-                  </>
-                )}
-              </button>
+            {/* Step 3: Already Authenticated */}
+            {step === 'ready' && (
+              <div className="space-y-3 pt-1">
+                <div className="p-3 rounded-xl bg-dash-bg border border-dash-border text-xs text-dash-muted">
+                  Signed in as <strong className="text-dash-text">{email}</strong>
+                </div>
 
-              <Link
-                href={`/${preview.slug}`}
-                target="_blank"
-                className="w-full py-2.5 px-4 rounded-xl bg-white border border-dash-border text-dash-text font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-50 transition-colors"
-              >
-                <span>Preview Live Storefront</span>
-                <ExternalLink className="w-3.5 h-3.5 text-dash-muted" />
-              </Link>
-            </div>
+                {error && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleAuthenticatedClaim}
+                  className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.985] transition-all disabled:opacity-60 shadow-sm"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Claiming Store...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span>Claim Store &amp; Start 14-Day Pro Trial</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            <Link
+              href={`/${preview.slug}`}
+              target="_blank"
+              className="w-full py-2.5 px-4 rounded-xl bg-white border border-dash-border text-dash-text font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-50 transition-colors"
+            >
+              <span>Preview Live Storefront</span>
+              <ExternalLink className="w-3.5 h-3.5 text-dash-muted" />
+            </Link>
           </div>
         </div>
 
         <p className="text-center text-[11px] text-dash-muted flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-dash-success" />
-          <span>Local Auth-Bypass Mode • Atomic Service-Role Transfer</span>
+          <span>Passwordless Email OTP • Verified Store Ownership Transfer</span>
         </p>
       </div>
     </div>

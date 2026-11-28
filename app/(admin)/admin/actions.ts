@@ -1,12 +1,9 @@
 'use server';
 
+import crypto from 'crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { nanoid } from 'nanoid';
-import {
-  createAdminClient,
-  hashClaimToken,
-  isServiceRoleConfigured,
-} from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 import { validateSlug } from '@/lib/constants';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { BusinessType, StorePlan, DietaryType } from '@/lib/types';
@@ -31,12 +28,32 @@ export interface CreateConciergeStoreInput {
   starterItems?: ConciergeStarterItem[];
 }
 
+function hashToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+async function requireAdminClient() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { supabase: null, error: 'Unauthorized: Sign in required.' };
+  }
+
+  const { data: isAdmin, error: adminErr } = await supabase.rpc('is_admin');
+  if (adminErr || !isAdmin) {
+    return { supabase: null, error: 'Forbidden: Admin access required.' };
+  }
+
+  return { supabase, error: null };
+}
+
 export async function createConciergeStoreAction(input: CreateConciergeStoreInput) {
-  if (!isServiceRoleConfigured()) {
-    return {
-      error:
-        'SUPABASE_SERVICE_ROLE_KEY is not configured in .env.local. Add it to create live concierge stores.',
-    };
+  const { supabase, error: authErr } = await requireAdminClient();
+  if (!supabase || authErr) {
+    return { error: authErr || 'Unauthorized' };
   }
 
   const cleanSlug = input.slug.trim().toLowerCase();
@@ -54,10 +71,8 @@ export async function createConciergeStoreAction(input: CreateConciergeStoreInpu
     return { error: 'Enter a valid 10-digit Indian WhatsApp mobile number.' };
   }
 
-  const admin = createAdminClient();
-
-  // 1. Insert unclaimed store with owner_id = null, is_claimed = false
-  const { data: store, error: storeErr } = await admin
+  // 1. Insert unclaimed store with owner_id = null, is_claimed = false (permitted by is_admin() RLS + trigger)
+  const { data: store, error: storeErr } = await supabase
     .from('stores')
     .insert({
       owner_id: null,
@@ -98,15 +113,15 @@ export async function createConciergeStoreAction(input: CreateConciergeStoreInpu
       sort_order: idx + 1,
     }));
 
-    await admin.from('products').insert(productRows);
+    await supabase.from('products').insert(productRows);
   }
 
-  // 3. Generate raw token with nanoid, hash with SHA-256 crypto, insert into store_claims
+  // 3. Generate raw token with nanoid, hash with SHA-256, insert into store_claims
   const rawToken = nanoid(24);
-  const tokenHash = hashClaimToken(rawToken);
+  const tokenHash = hashToken(rawToken);
   const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
 
-  const { error: claimErr } = await admin.from('store_claims').insert({
+  const { error: claimErr } = await supabase.from('store_claims').insert({
     store_id: store.id,
     token_hash: tokenHash,
     expires_at: expiresAt,
@@ -126,11 +141,11 @@ export async function overrideStorePlanAction(
   slug: string,
   plan: StorePlan
 ) {
-  if (!isServiceRoleConfigured()) {
-    return { error: 'SUPABASE_SERVICE_ROLE_KEY is required to override store plans.' };
+  const { supabase, error: authErr } = await requireAdminClient();
+  if (!supabase || authErr) {
+    return { error: authErr || 'Unauthorized' };
   }
 
-  const admin = createAdminClient();
   const updates: Record<string, unknown> = {
     plan,
     updated_at: new Date().toISOString(),
@@ -140,7 +155,7 @@ export async function overrideStorePlanAction(
     updates.trial_ends_at = new Date(Date.now() + 14 * 86400000).toISOString();
   }
 
-  const { data: store, error } = await admin
+  const { data: store, error } = await supabase
     .from('stores')
     .update(updates)
     .eq('id', storeId)
@@ -158,16 +173,16 @@ export async function overrideStorePlanAction(
 }
 
 export async function regenerateClaimTokenAction(storeId: string) {
-  if (!isServiceRoleConfigured()) {
-    return { error: 'SUPABASE_SERVICE_ROLE_KEY is required.' };
+  const { supabase, error: authErr } = await requireAdminClient();
+  if (!supabase || authErr) {
+    return { error: authErr || 'Unauthorized' };
   }
 
-  const admin = createAdminClient();
   const rawToken = nanoid(24);
-  const tokenHash = hashClaimToken(rawToken);
+  const tokenHash = hashToken(rawToken);
   const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
 
-  const { error } = await admin
+  const { error } = await supabase
     .from('store_claims')
     .upsert(
       {

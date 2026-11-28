@@ -14,7 +14,7 @@ A mobile-first single-storefront web app for Indian Instagram and WhatsApp small
 
 ---
 
-## Build Milestones — ✅ ALL COMPLETE
+## Build Milestones — ✅ PRODUCTION LOCKED
 
 ### Milestone 1: Foundation & Public Storefront
 - Next.js 15+ App Router, TypeScript, Tailwind CSS, Plus Jakarta Sans typography, safe-area utilities.
@@ -27,10 +27,10 @@ A mobile-first single-storefront web app for Indian Instagram and WhatsApp small
 - 90-second Onboarding Wizard (`app/(dashboard)/onboarding/page.tsx`) & client-side Canvas compressor (`lib/image-compressor.ts`, `< 200 KB` WebP with iOS Safari JPEG fallback).
 - Owner Dashboard (`app/(dashboard)/dashboard/*`): Overview KPIs, polymorphic Products CRUD, Print QR Card PNG export (`qrcode.react`), Settings, and UPI Pro Upgrade modal.
 
-### Milestone 3: Super-Admin Concierge & Magic Claim (Local Auth-Bypass Test Mode)
-- Dedicated server-only service-role client (`lib/supabase/admin.ts`) + SHA-256 token hashing (`hashClaimToken`).
-- **Concierge Admin (`app/(admin)/admin/page.tsx`, `components/admin/AdminClient.tsx`):** Dense SaaS table (Views, Orders, Plan, Claim Status), 1-click plan override (`trial` / `free` / `pro`) bypassing `trg_guard_store_owner_mutation`, Concierge pre-builder creating unclaimed stores + `nanoid` tokens, and 1-click WhatsApp/Instagram outreach DM generator.
-- **Magic Claim (`app/(auth)/claim/[token]/page.tsx`, `actions.ts`):** Safe preview via hashed token lookup, "Claim Store (Bypass Auth Demo)" action atomically transferring ownership & deleting the `store_claims` row, then redirecting directly into `/dashboard`.
+### Milestone 3: Super-Admin Concierge & Magic Claim (Production Hardened)
+- **Strict Auth & RLS (`middleware.ts`):** All `/admin`, `/dashboard`, and `/onboarding` routes enforce authenticated sessions; `/admin` verifies `is_admin()` RPC against `admin_users`.
+- **Concierge Admin (`app/(admin)/admin/page.tsx`, `actions.ts`, `AdminClient.tsx`):** Dense SaaS table (Views, Orders, Plan, Claim Status), 1-click plan override (`trial` / `free` / `pro`), Concierge pre-builder creating unclaimed stores + `nanoid` SHA-256 tokens, and 1-click WhatsApp/Instagram outreach DM generator.
+- **Magic Claim (`app/(auth)/claim/[token]/page.tsx`, `actions.ts`, `ClaimClient.tsx`):** Safe preview via `get_claim_preview(raw_token)` RPC, `InstagramEscapeBanner` + 6-digit Email OTP verification (`OtpInput`), and atomic `claim_store(raw_token)` Postgres RPC transferring ownership to `auth.uid()` and starting the 14-day Pro trial.
 
 ---
 

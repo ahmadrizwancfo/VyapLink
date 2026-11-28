@@ -100,8 +100,6 @@ export const BUSINESS_TYPE_OPTIONS: Array<{
   },
 ];
 
-export const DEMO_STORE_COOKIE = 'vyaplink_demo_store_id';
-
 export const VYAPLINK_PRO_UPGRADE = {
   upiId: process.env.NEXT_PUBLIC_VYAPLINK_UPI_ID || 'vyaplink@okaxis',
   merchantName: 'VyapLink Technologies',

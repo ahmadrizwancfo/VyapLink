@@ -1,9 +1,6 @@
 import Link from 'next/link';
-import {
-  createAdminClient,
-  hashClaimToken,
-  isServiceRoleConfigured,
-} from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/store-utils';
 import { ClaimClient, ClaimPreviewData } from '@/components/auth/ClaimClient';
 import { AlertCircle } from 'lucide-react';
 
@@ -16,60 +13,34 @@ export const dynamic = 'force-dynamic';
 export default async function ClaimPage({ params }: ClaimPageProps) {
   const { token } = await params;
 
-  if (!isServiceRoleConfigured()) {
+  if (!isSupabaseConfigured()) {
     return (
       <div className="min-h-dvh bg-dash-bg text-dash-text flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-dash-card border border-dash-border rounded-2xl p-6 text-center space-y-3">
           <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
-          <h1 className="font-bold text-lg">Supabase Service Role Key Required</h1>
+          <h1 className="font-bold text-lg">Supabase Configuration Required</h1>
           <p className="text-xs text-dash-muted leading-relaxed">
-            Configure <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in{' '}
-            <code className="font-mono">.env.local</code> to validate magic claim tokens locally.
+            Configure <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in your environment.
           </p>
           <Link
-            href="/admin"
+            href="/"
             className="inline-block px-4 py-2 rounded-xl bg-dash-text text-white text-xs font-bold"
           >
-            Go to Concierge Admin
+            Back to Home
           </Link>
         </div>
       </div>
     );
   }
 
-  const tokenHash = hashClaimToken(token);
-  const admin = createAdminClient();
+  const supabase = await createClient();
+  const [{ data: preview, error }, { data: { user } }] = await Promise.all([
+    supabase.rpc('get_claim_preview', { raw_token: token }),
+    supabase.auth.getUser(),
+  ]);
 
-  // Query store_claims joined with stores via service role client
-  const { data: claimRow, error } = await admin
-    .from('store_claims')
-    .select(
-      `
-      store_id,
-      expires_at,
-      stores!inner (
-        id,
-        name,
-        slug,
-        tagline,
-        city,
-        business_type,
-        logo_url,
-        accent_color,
-        is_claimed,
-        owner_id
-      )
-    `
-    )
-    .eq('token_hash', tokenHash)
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle();
-
-  const storeObj = Array.isArray(claimRow?.stores)
-    ? claimRow?.stores[0]
-    : claimRow?.stores;
-
-  if (error || !claimRow || !storeObj || storeObj.is_claimed || storeObj.owner_id !== null) {
+  if (error || !preview) {
     return (
       <div className="min-h-dvh bg-dash-bg text-dash-text flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-dash-card border border-dash-border rounded-2xl p-6 text-center space-y-3 shadow-sm">
@@ -80,10 +51,10 @@ export default async function ClaimPage({ params }: ClaimPageProps) {
           </p>
           <div className="flex justify-center gap-2 pt-2">
             <Link
-              href="/admin"
+              href="/login"
               className="px-4 py-2 rounded-xl bg-dash-text text-white text-xs font-bold"
             >
-              Open Admin Concierge
+              Seller Login
             </Link>
             <Link
               href="/"
@@ -97,22 +68,11 @@ export default async function ClaimPage({ params }: ClaimPageProps) {
     );
   }
 
-  const { count: productCount } = await admin
-    .from('products')
-    .select('*', { count: 'exact', head: true })
-    .eq('store_id', storeObj.id);
-
-  const preview: ClaimPreviewData = {
-    store_id: storeObj.id,
-    name: storeObj.name,
-    slug: storeObj.slug,
-    tagline: storeObj.tagline,
-    city: storeObj.city,
-    business_type: storeObj.business_type,
-    logo_url: storeObj.logo_url,
-    accent_color: storeObj.accent_color,
-    product_count: productCount || 0,
-  };
-
-  return <ClaimClient rawToken={token} preview={preview} />;
+  return (
+    <ClaimClient
+      rawToken={token}
+      preview={preview as ClaimPreviewData}
+      authenticatedEmail={user?.email || null}
+    />
+  );
 }

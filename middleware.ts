@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { isSupabaseConfigured } from '@/lib/store-utils';
-import { DEMO_STORE_COOKIE } from '@/lib/constants';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -9,14 +8,14 @@ export async function middleware(request: NextRequest) {
   });
 
   const pathname = request.nextUrl.pathname;
-  const hasDemoClaimCookie = Boolean(request.cookies.get(DEMO_STORE_COOKIE)?.value);
+  const isDashboardRoute = pathname.startsWith('/dashboard');
+  const isOnboardingRoute = pathname.startsWith('/onboarding');
+  const isAdminRoute = pathname.startsWith('/admin');
+  const isLoginRoute = pathname === '/login';
 
-  // Allow non-configured local builds or demo-claimed bypass session to pass cleanly
+  // Protect private routes if Supabase env is not yet configured
   if (!isSupabaseConfigured()) {
-    if (
-      !hasDemoClaimCookie &&
-      (pathname.startsWith('/dashboard') || pathname.startsWith('/onboarding'))
-    ) {
+    if (isDashboardRoute || isOnboardingRoute || isAdminRoute) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.searchParams.set('next', pathname);
@@ -51,24 +50,26 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isDashboardRoute = pathname.startsWith('/dashboard');
-  const isOnboardingRoute = pathname.startsWith('/onboarding');
-  const isLoginRoute = pathname === '/login';
-
-  // Temporary local bypass: allow /dashboard if demo claim cookie is set
-  if (!user && hasDemoClaimCookie && isDashboardRoute) {
-    return supabaseResponse;
-  }
-
   // 1. Unauthenticated access to protected routes -> /login
-  if (!user && (isDashboardRoute || isOnboardingRoute)) {
+  if (!user && (isDashboardRoute || isOnboardingRoute || isAdminRoute)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Authenticated route guards based on store ownership
+  // 2. Strict is_admin() server check for /admin/*
+  if (user && isAdminRoute) {
+    const { data: isAdmin, error: adminErr } = await supabase.rpc('is_admin');
+    if (adminErr || !isAdmin) {
+      const fallbackUrl = request.nextUrl.clone();
+      fallbackUrl.pathname = '/dashboard';
+      return NextResponse.redirect(fallbackUrl);
+    }
+    return supabaseResponse;
+  }
+
+  // 3. Authenticated route guards based on store ownership
   if (user && (isDashboardRoute || isOnboardingRoute || isLoginRoute)) {
     const { data: existingStore } = await supabase
       .from('stores')
@@ -100,5 +101,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/onboarding/:path*', '/login'],
+  matcher: ['/dashboard/:path*', '/onboarding/:path*', '/admin/:path*', '/login'],
 };

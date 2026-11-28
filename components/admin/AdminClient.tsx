@@ -25,7 +25,6 @@ import {
   Loader2,
   MessageSquare,
   Plus,
-  ShieldAlert,
   Sparkles,
   Trash2,
   X,
@@ -39,10 +38,9 @@ export interface AdminStoreRow extends Store {
 
 interface AdminClientProps {
   initialStores: AdminStoreRow[];
-  serviceRoleReady: boolean;
 }
 
-export function AdminClient({ initialStores, serviceRoleReady }: AdminClientProps) {
+export function AdminClient({ initialStores }: AdminClientProps) {
   const [stores, setStores] = useState<AdminStoreRow[]>(initialStores);
   const [builderOpen, setBuilderOpen] = useState(false);
 
@@ -253,22 +251,6 @@ export function AdminClient({ initialStores, serviceRoleReady }: AdminClientProp
       </header>
 
       <main className="max-w-6xl mx-auto px-4 pt-5 space-y-5">
-        {/* Test Mode / Bypass Warning */}
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs text-amber-950">
-          <div className="flex items-center gap-2 font-semibold">
-            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <strong>Local Test Mode:</strong> Auth guard bypassed — mutations execute via{' '}
-              <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code>.
-            </span>
-          </div>
-          {!serviceRoleReady && (
-            <span className="shrink-0 font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">
-              Service Key Missing
-            </span>
-          )}
-        </div>
-
         {/* Summary Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-4 bg-dash-card border border-dash-border rounded-2xl">
@@ -435,7 +417,7 @@ export function AdminClient({ initialStores, serviceRoleReady }: AdminClientProp
                       <div className="inline-flex items-center gap-1.5">
                         <select
                           aria-label={`Plan for ${row.name}`}
-                          disabled={overridingId === row.id || !serviceRoleReady}
+                          disabled={overridingId === row.id}
                           value={row.plan}
                           onChange={(e) =>
                             handlePlanOverride(row, e.target.value as StorePlan)
@@ -474,7 +456,7 @@ export function AdminClient({ initialStores, serviceRoleReady }: AdminClientProp
                       {!row.is_claimed ? (
                         <button
                           type="button"
-                          disabled={regenId === row.id || !serviceRoleReady}
+                          disabled={regenId === row.id}
                           onClick={() => handleGenerateOutreach(row)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-dash-primary font-bold hover:bg-indigo-100 disabled:opacity-50"
                         >
@@ -727,7 +709,7 @@ export function AdminClient({ initialStores, serviceRoleReady }: AdminClientProp
 
               <button
                 type="submit"
-                disabled={creating || !serviceRoleReady}
+                disabled={creating}
                 className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 active:scale-[0.99] transition-all"
               >
                 {creating && <Loader2 className="w-4 h-4 animate-spin" />}

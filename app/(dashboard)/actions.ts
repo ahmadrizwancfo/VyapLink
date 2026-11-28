@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { getDashboardContext, getDashboardDbClient } from '@/lib/dashboard-auth';
+import { getDashboardContext } from '@/lib/dashboard-auth';
 import { validateSlug } from '@/lib/constants';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { BusinessType, DietaryType, ProductVariant, ServiceConfig } from '@/lib/types';
@@ -116,7 +116,7 @@ export interface UpsertProductInput {
 }
 
 export async function upsertProductAction(input: UpsertProductInput) {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     return { error: 'Unauthorized', code: 'UNAUTHORIZED' };
   }
@@ -129,7 +129,7 @@ export async function upsertProductAction(input: UpsertProductInput) {
     return { error: 'Price must be 0 or greater.' };
   }
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
+  const supabase = await createClient();
   const payload = {
     store_id: store.id,
     name: input.name.trim(),
@@ -176,12 +176,12 @@ export async function upsertProductAction(input: UpsertProductInput) {
 }
 
 export async function toggleProductAvailabilityAction(productId: string, isAvailable: boolean) {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     return { error: 'Unauthorized' };
   }
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from('products')
     .update({ is_available: isAvailable })
@@ -207,12 +207,12 @@ export async function toggleProductAvailabilityAction(productId: string, isAvail
 }
 
 export async function deleteProductAction(productId: string) {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     return { error: 'Unauthorized' };
   }
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
+  const supabase = await createClient();
   const { error } = await supabase
     .from('products')
     .delete()
@@ -240,7 +240,7 @@ export interface UpdateStoreSettingsInput {
 }
 
 export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput) {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     return { error: 'Unauthorized' };
   }
@@ -258,8 +258,8 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     ? input.instagramHandle.trim().replace(/^@/, '')
     : null;
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
-  let updateQuery = supabase
+  const supabase = await createClient();
+  const { data, error } = await supabase
     .from('stores')
     .update({
       name: input.name.trim(),
@@ -271,13 +271,10 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       accent_color: input.accentColor || store.accent_color,
       service_config: input.serviceConfig || store.service_config,
     })
-    .eq('id', store.id);
-
-  if (!isDemoBypass) {
-    updateQuery = updateQuery.eq('owner_id', user.id);
-  }
-
-  const { data, error } = await updateQuery.select('*').single();
+    .eq('id', store.id)
+    .eq('owner_id', user.id)
+    .select('*')
+    .single();
 
   if (error) {
     return { error: error.message || 'Failed to update store settings.' };

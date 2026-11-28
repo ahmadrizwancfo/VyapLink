@@ -1,15 +1,16 @@
 import { redirect } from 'next/navigation';
-import { getDashboardContext, getDashboardDbClient } from '@/lib/dashboard-auth';
+import { createClient } from '@/lib/supabase/server';
+import { getDashboardContext } from '@/lib/dashboard-auth';
 import { Product } from '@/lib/types';
 import { ProductsManager } from '@/components/dashboard/ProductsManager';
 
 export default async function DashboardProductsPage() {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     redirect('/login');
   }
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
+  const supabase = await createClient();
   const { data: products } = await supabase
     .from('products')
     .select('*')

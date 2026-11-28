@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getDashboardContext, getDashboardDbClient } from '@/lib/dashboard-auth';
+import { createClient } from '@/lib/supabase/server';
+import { getDashboardContext } from '@/lib/dashboard-auth';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { BioLinkCard } from '@/components/dashboard/BioLinkCard';
@@ -14,12 +15,12 @@ import {
 } from 'lucide-react';
 
 export default async function DashboardOverviewPage() {
-  const { user, store, isDemoBypass } = await getDashboardContext();
+  const { user, store } = await getDashboardContext();
   if (!user || !store) {
     redirect('/login');
   }
 
-  const supabase = await getDashboardDbClient(isDemoBypass);
+  const supabase = await createClient();
   const planStatus = getStorePlanStatus(store);
 
   // Enforce 7-day analytics window on Free tier; full history on Pro / active Trial
