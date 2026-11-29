@@ -100,10 +100,17 @@ export const BUSINESS_TYPE_OPTIONS: Array<{
   },
 ];
 
+export const VYAPLINK_BRAND = {
+  instagramUrl: 'https://instagram.com/vyaplink',
+  supportEmail: 'vyaplink@gmail.com',
+  supportWhatsapp: '917858870287',
+  upiId: '909774794@ybl',
+};
+
 export const VYAPLINK_PRO_UPGRADE = {
-  upiId: process.env.NEXT_PUBLIC_VYAPLINK_UPI_ID || 'vyaplink@okaxis',
+  upiId: process.env.NEXT_PUBLIC_VYAPLINK_UPI_ID || VYAPLINK_BRAND.upiId,
   merchantName: 'VyapLink Technologies',
-  whatsappNumber: process.env.NEXT_PUBLIC_VYAPLINK_SUPPORT_WA || '919876543210',
+  whatsappNumber: process.env.NEXT_PUBLIC_VYAPLINK_SUPPORT_WA || VYAPLINK_BRAND.supportWhatsapp,
   monthlyPrice: 199,
   yearlyPrice: 1999,
 };

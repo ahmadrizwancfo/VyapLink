@@ -11,7 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { IphoneDemoSwitcher } from '@/components/landing/IphoneDemoSwitcher';
-import { VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
+import { VYAPLINK_BRAND, VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
 
 const EARLY_CREATOR_AVATARS = [
   { initials: 'LV', bg: 'from-amber-500 to-orange-600' },
@@ -168,7 +168,7 @@ export default function LandingPage() {
       </section>
 
       {/* Interactive iPhone Demo Switcher */}
-      <section id="demo" className="py-16 sm:py-22 border-b border-white/[0.08] relative">
+      <section id="demo" className="py-16 sm:py-24 border-b border-white/[0.08] relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-12 sm:mb-14">
             <span className="font-mono text-[11px] uppercase tracking-widest text-indigo-400">
@@ -407,14 +407,28 @@ export default function LandingPage() {
 
       {/* Minimal Footer */}
       <footer className="border-t border-white/[0.08] py-10 pb-24 sm:pb-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
-          <div className="flex items-center gap-2">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="font-semibold text-gray-200">VyapLink</span>
             <span>·</span>
             <span>One link. One shop. Zero commission.</span>
           </div>
 
-          <div className="flex items-center gap-5 font-mono">
+          <div className="flex flex-wrap items-center justify-center gap-5 font-mono">
+            <a
+              href={VYAPLINK_BRAND.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              @vyaplink
+            </a>
+            <a
+              href={`mailto:${VYAPLINK_BRAND.supportEmail}`}
+              className="hover:text-white transition-colors"
+            >
+              {VYAPLINK_BRAND.supportEmail}
+            </a>
             <Link href="/lavanilla" className="hover:text-white transition-colors">
               /lavanilla
             </Link>

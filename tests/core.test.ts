@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  formatSlugCandidate,
+  validateSlug,
+  sanitizeNextPath,
+  VYAPLINK_PRO_UPGRADE,
+  VYAPLINK_BRAND,
+} from '../lib/constants';
+import { getStorePlanStatus } from '../lib/store-utils';
+import { normalizeIndianPhone, buildWhatsAppDispatch } from '../lib/whatsapp';
+import { Store, CartItem } from '../lib/types';
+
+test('normalizeIndianPhone handles 10-digit, +91, and 91 formats', () => {
+  assert.equal(normalizeIndianPhone('7858870287'), '917858870287');
+  assert.equal(normalizeIndianPhone('+91 78588 70287'), '917858870287');
+  assert.equal(normalizeIndianPhone('917858870287'), '917858870287');
+});
+
+test('buildWhatsAppDispatch enforces 1,800-char URL guard for massive carts', () => {
+  const store: Store = {
+    id: '11111111-1111-1111-1111-111111111111',
+    owner_id: null,
+    slug: 'lavanilla',
+    name: 'La Vanilla Bakes',
+    tagline: null,
+    city: 'Bengaluru',
+    business_type: 'food',
+    whatsapp_number: '917858870287',
+    instagram_handle: 'lavanillabakes',
+    logo_url: null,
+    accent_color: '#DC4405',
+    service_config: { slots: ['morning'], modes: ['studio'] },
+    payment_settings: { mode: 'none', upi_id: null, razorpay_key_id: null, cashfree_app_id: null },
+    plan: 'pro',
+    trial_ends_at: new Date(Date.now() + 86400000).toISOString(),
+    is_claimed: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  const hugeItems: CartItem[] = Array.from({ length: 25 }, (_, i) => ({
+    productId: `prod-${i}`,
+    productName: `Artisanal Belgian Dark Chocolate Truffle Cake Special Edition #${i + 1}`,
+    price: 850,
+    quantity: 2,
+    selectedVariant: { label: '1.0 kg', price: 1600 },
+    dietaryType: 'veg',
+    durationMins: null,
+  }));
+
+  const res = buildWhatsAppDispatch(store, hugeItems, {
+    customerName: 'Aarav',
+    customerPhone: '9876543210',
+    fulfillmentType: 'delivery',
+    date: '2026-12-01',
+    address: 'Indiranagar 100ft Road, Bengaluru',
+  });
+
+  assert.equal(res.isTooLong, true);
+  assert.ok(res.whatsappUrl.startsWith('https://api.whatsapp.com/send?phone=917858870287&text='));
+  assert.ok(res.whatsappUrl.includes(encodeURIComponent('Full itemized bill copied to clipboard')));
+});
+
+test('getStorePlanStatus computes pro, active trial, and expired free limits accurately', () => {
+  const proStatus = getStorePlanStatus({
+    plan: 'pro',
+    trial_ends_at: new Date(Date.now() - 86400000).toISOString(),
+  });
+  assert.equal(proStatus.isProActive, true);
+  assert.equal(proStatus.maxActiveProducts, null);
+
+  const activeTrial = getStorePlanStatus({
+    plan: 'trial',
+    trial_ends_at: new Date(Date.now() + 5 * 86400000).toISOString(),
+  });
+  assert.equal(activeTrial.isProActive, true);
+  assert.equal(activeTrial.isTrialActive, true);
+  assert.ok(activeTrial.daysLeft >= 5);
+
+  const expiredTrial = getStorePlanStatus({
+    plan: 'trial',
+    trial_ends_at: new Date(Date.now() - 86400000).toISOString(),
+  });
+  assert.equal(expiredTrial.isProActive, false);
+  assert.equal(expiredTrial.effectivePlan, 'free');
+  assert.equal(expiredTrial.maxActiveProducts, 5);
+});
+
+test('validateSlug, formatSlugCandidate, and sanitizeNextPath reject unsafe inputs', () => {
+  assert.equal(formatSlugCandidate('La Vanilla Bakes!'), 'la-vanilla-bakes');
+  assert.equal(validateSlug('la-vanilla-bakes'), null);
+  assert.ok(validateSlug('admin')?.includes('reserved'));
+  assert.ok(validateSlug('ab')?.includes('at least 3'));
+
+  assert.equal(sanitizeNextPath('/dashboard/products'), '/dashboard/products');
+  assert.equal(sanitizeNextPath('https://evil.com'), '/dashboard');
+  assert.equal(sanitizeNextPath('//evil.com'), '/dashboard');
+});
+
+test('Production contact and billing defaults match configured brand details', () => {
+  assert.equal(VYAPLINK_BRAND.supportWhatsapp, '917858870287');
+  assert.equal(VYAPLINK_BRAND.upiId, '909774794@ybl');
+  assert.equal(VYAPLINK_BRAND.instagramUrl, 'https://instagram.com/vyaplink');
+  assert.equal(VYAPLINK_BRAND.supportEmail, 'vyaplink@gmail.com');
+  assert.equal(VYAPLINK_PRO_UPGRADE.whatsappNumber, '917858870287');
+  assert.equal(VYAPLINK_PRO_UPGRADE.upiId, '909774794@ybl');
+});

@@ -17,7 +17,41 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [vegOnly, setVegOnly] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [isBagOpen, setIsBagOpen] = useState(false);
+
+  const storageKey = `vyaplink_cart_${store.id}`;
+
+  // Restore saved cart from localStorage after mount (SSR-safe + WebView refresh-safe)
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setCart(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted WebViews
+    } finally {
+      setCartHydrated(true);
+    }
+  }, [storageKey]);
+
+  // Persist cart changes back to localStorage
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      if (cart.length === 0) {
+        window.localStorage.removeItem(storageKey);
+      } else {
+        window.localStorage.setItem(storageKey, JSON.stringify(cart));
+      }
+    } catch {
+      // Ignore quota / privacy mode errors
+    }
+  }, [cart, cartHydrated, storageKey]);
 
   const isFood = store.business_type === 'food';
   const accent = store.accent_color || '#DC4405';
@@ -62,9 +96,9 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
       );
 
       if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex].quantity += 1;
-        return updated;
+        return prev.map((item, idx) =>
+          idx === existingIndex ? { ...item, quantity: item.quantity + 1 } : item
+        );
       }
 
       return [
