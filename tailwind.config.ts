@@ -10,6 +10,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        brand: {
+          bg: 'var(--brand-bg)',
+          surface: 'var(--brand-surface)',
+          'surface-hover': 'var(--brand-surface-hover)',
+          text: 'var(--brand-text)',
+          muted: 'var(--brand-muted)',
+          accent: 'var(--brand-accent)',
+          'accent-bright': 'var(--brand-accent-bright)',
+        },
         store: {
           bg: 'hsl(var(--store-bg) / <alpha-value>)',
           surface: 'hsl(var(--store-surface) / <alpha-value>)',
@@ -45,8 +54,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {
         'mobile-card': '14px',
@@ -57,6 +67,8 @@ const config: Config = {
         'store-card': '0 1px 3px 0 rgb(28 25 23 / 0.06), 0 1px 2px -1px rgb(28 25 23 / 0.04)',
         'store-drawer': '0 -8px 30px 0 rgb(0 0 0 / 0.15)',
         'store-float': '0 10px 25px -3px rgb(28 25 23 / 0.12), 0 4px 6px -4px rgb(28 25 23 / 0.06)',
+        'cinematic': '0 24px 80px -12px rgba(0, 0, 0, 0.85)',
+        'indigo-glow': '0 0 40px -8px rgba(99, 102, 241, 0.55)',
       },
       keyframes: {
         'drawer-slide-up': {
@@ -64,13 +76,13 @@ const config: Config = {
           '100%': { transform: 'translateY(0)' },
         },
         'fade-in': {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
         'drawer-slide-up': 'drawer-slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'fade-in': 'fade-in 150ms ease-out',
+        'fade-in': 'fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },

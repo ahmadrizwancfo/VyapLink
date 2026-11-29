@@ -7,13 +7,13 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#FBF9F5',
+  themeColor: '#070709',
 };
 
 export const metadata: Metadata = {
-  title: 'VyapLink — One link. One shop.',
+  title: 'VyapLink — One link. One shop. Zero commission.',
   description:
-    'A mobile-first single-storefront web app for Indian Instagram and WhatsApp small businesses. Zero commission, zero friction.',
+    'Turn your Instagram bio into a 1-tap WhatsApp storefront in 90 seconds. Built for Indian bakeries, salons, and boutiques. 0% commission.',
   icons: {
     icon: '/favicon.ico',
   },
@@ -25,12 +25,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className="scroll-smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
       </head>
