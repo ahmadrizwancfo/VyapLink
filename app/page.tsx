@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  MessageCircle,
   MessageSquareText,
   QrCode,
   ShieldCheck,
@@ -10,12 +11,24 @@ import {
   Zap,
 } from 'lucide-react';
 import { IphoneDemoSwitcher } from '@/components/landing/IphoneDemoSwitcher';
+import { VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
+
+const EARLY_CREATOR_AVATARS = [
+  { initials: 'LV', bg: 'from-amber-500 to-orange-600' },
+  { initials: 'GS', bg: 'from-indigo-500 to-violet-600' },
+  { initials: 'KJ', bg: 'from-emerald-500 to-teal-600' },
+  { initials: 'AB', bg: 'from-cyan-500 to-blue-600' },
+];
 
 export default function LandingPage() {
+  const supportWaUrl = `https://wa.me/${VYAPLINK_PRO_UPGRADE.whatsappNumber}?text=${encodeURIComponent(
+    'Hi VyapLink team, I have a question about setting up my shop.'
+  )}`;
+
   return (
     <div className="min-h-dvh bg-brand-bg text-brand-text selection:bg-indigo-500/30 selection:text-indigo-200">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#070709]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 bg-black/50 backdrop-blur-md border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 group">
             <span className="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.14] flex items-center justify-center shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]">
@@ -38,26 +51,26 @@ export default function LandingPage() {
           <nav className="flex items-center gap-2 sm:gap-6">
             <a
               href="#demo"
-              className="text-xs font-medium text-zinc-400 hover:text-white transition-colors hidden sm:inline-block"
+              className="text-xs font-medium text-gray-300 hover:text-white transition-colors hidden sm:inline-block"
             >
               Verticals
             </a>
             <a
               href="#pricing"
-              className="text-xs font-medium text-zinc-400 hover:text-white transition-colors hidden sm:inline-block"
+              className="text-xs font-medium text-gray-300 hover:text-white transition-colors hidden sm:inline-block"
             >
               Pricing
             </a>
             <Link
               href="/lavanilla"
-              className="text-xs font-medium text-zinc-400 hover:text-white transition-colors hidden md:inline-flex items-center gap-1"
+              className="text-xs font-medium text-gray-300 hover:text-white transition-colors hidden md:inline-flex items-center gap-1"
             >
               <span>Live Demo</span>
               <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
             </Link>
             <Link
               href="/login"
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200 transition-colors min-h-[36px] inline-flex items-center"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white backdrop-blur-md transition-colors min-h-[36px] inline-flex items-center shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]"
             >
               Seller Login
             </Link>
@@ -87,13 +100,13 @@ export default function LandingPage() {
             <br />
             One shop.
             <br />
-            <span className="font-serif italic font-normal text-indigo-300 tracking-[-0.02em]">
+            <span className="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
               Zero commission.
             </span>
           </h1>
 
           <div className="mt-8 sm:mt-10 grid md:grid-cols-12 gap-8 items-end">
-            <p className="md:col-span-7 text-base sm:text-xl text-zinc-400 leading-relaxed max-w-2xl">
+            <p className="md:col-span-7 text-base sm:text-xl text-gray-300 leading-relaxed max-w-2xl">
               Stop answering &ldquo;price please?&rdquo; 50 times a day. Turn your Instagram bio into a 1-tap WhatsApp storefront in 90 seconds.
             </p>
 
@@ -110,44 +123,61 @@ export default function LandingPage() {
                 className="px-6 py-3.5 rounded-xl font-semibold text-sm bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.12] text-zinc-100 inline-flex items-center justify-center gap-2 transition-colors min-h-[48px]"
               >
                 <span>Try /lavanilla</span>
-                <ArrowUpRight className="w-4 h-4 text-zinc-400" aria-hidden="true" />
+                <ArrowUpRight className="w-4 h-4 text-gray-300" aria-hidden="true" />
               </Link>
             </div>
           </div>
 
+          {/* Social Proof Strip */}
+          <div className="mt-8 flex items-center gap-3.5">
+            <div className="flex -space-x-2" aria-hidden="true">
+              {EARLY_CREATOR_AVATARS.map((avatar) => (
+                <span
+                  key={avatar.initials}
+                  className={`w-7 h-7 rounded-full bg-gradient-to-br ${avatar.bg} ring-2 ring-[#070709] flex items-center justify-center text-[10px] font-bold text-white`}
+                >
+                  {avatar.initials}
+                </span>
+              ))}
+            </div>
+            <p className="text-sm text-gray-400">
+              Join 50+ early bakers, studios, and creators.
+            </p>
+          </div>
+
           {/* Sharp Proof Strip */}
-          <div className="mt-14 pt-8 border-t border-white/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-6">
+          <div className="mt-12 pt-8 border-t border-white/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-6">
             <div>
               <div className="font-price text-xl sm:text-2xl font-bold text-white">0%</div>
-              <div className="text-xs text-zinc-400 mt-1">Cut on every sale</div>
+              <div className="text-xs text-gray-400 mt-1">Cut on every sale</div>
             </div>
             <div>
               <div className="font-price text-xl sm:text-2xl font-bold text-white">90s</div>
-              <div className="text-xs text-zinc-400 mt-1">Bio link to live shop</div>
+              <div className="text-xs text-gray-400 mt-1">Bio link to live shop</div>
             </div>
             <div>
               <div className="font-price text-xl sm:text-2xl font-bold text-white">0</div>
-              <div className="text-xs text-zinc-400 mt-1">Buyer logins required</div>
+              <div className="text-xs text-gray-400 mt-1">Buyer logins required</div>
             </div>
             <div>
               <div className="font-price text-xl sm:text-2xl font-bold text-emerald-400">1-Tap</div>
-              <div className="text-xs text-zinc-400 mt-1">WhatsApp order receipt</div>
+              <div className="text-xs text-gray-400 mt-1">WhatsApp order receipt</div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Interactive iPhone Demo Switcher */}
-      <section id="demo" className="py-20 sm:py-28 border-b border-white/[0.08] relative">
+      <section id="demo" className="py-16 sm:py-22 border-b border-white/[0.08] relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mb-12 sm:mb-16">
+          <div className="max-w-2xl mb-12 sm:mb-14">
             <span className="font-mono text-[11px] uppercase tracking-widest text-indigo-400">
               Polymorphic Storefronts
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-white mt-3">
               One engine. Three vertical interfaces.
             </h2>
-            <p className="text-sm sm:text-base text-zinc-400 mt-3 leading-relaxed">
+            <p className="text-sm sm:text-base text-gray-300 mt-3 leading-relaxed">
               A home baker needs FSSAI badges and cake dates. A makeup artist needs time slots. Click a vertical to inspect the live mobile interface.
             </p>
           </div>
@@ -157,9 +187,9 @@ export default function LandingPage() {
       </section>
 
       {/* Bento-Box Capabilities Grid */}
-      <section className="py-20 sm:py-28 border-b border-white/[0.08]">
+      <section className="py-14 sm:py-20 border-b border-white/[0.08]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="max-w-xl mb-12">
+          <div className="max-w-xl mb-10">
             <span className="font-mono text-[11px] uppercase tracking-widest text-indigo-400">
               Built for Conversion
             </span>
@@ -178,8 +208,8 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold text-white tracking-tight">
                   Instagram In-App Browser Native
                 </h3>
-                <p className="text-sm text-zinc-400 mt-2 leading-relaxed max-w-lg">
-                  90% of buyers tap your bio link inside Instagram. Dynamic <code className="font-mono text-zinc-300">100dvh</code> drawers and <code className="font-mono text-zinc-300">16px</code> inputs prevent iOS auto-zoom and clipped checkout buttons.
+                <p className="text-sm text-gray-300 mt-2.5 leading-7 max-w-lg">
+                  90% of buyers tap your bio link inside Instagram. Dynamic <code className="font-mono text-gray-200">100dvh</code> drawers and <code className="font-mono text-gray-200">16px</code> inputs prevent iOS auto-zoom and clipped checkout buttons.
                 </p>
               </div>
             </div>
@@ -193,7 +223,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold text-white tracking-tight">
                   Clean WhatsApp Receipts
                 </h3>
-                <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
+                <p className="text-sm text-gray-300 mt-2.5 leading-7">
                   Buyers land in your WhatsApp with item names, variants, quantities, delivery date, and exact ₹ total pre-filled.
                 </p>
               </div>
@@ -208,7 +238,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold text-white tracking-tight">
                   300 DPI Counter QR
                 </h3>
-                <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
+                <p className="text-sm text-gray-300 mt-2.5 leading-7">
                   Download a print-ready standee card for pop-ups, studio desks, and cake boxes in one click.
                 </p>
               </div>
@@ -223,7 +253,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold text-white tracking-tight">
                   Passwordless Seller Auth
                 </h3>
-                <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
+                <p className="text-sm text-gray-300 mt-2.5 leading-7">
                   6-digit Email OTP &amp; Google Sign-In so you can update prices or toggle stock from your phone in seconds.
                 </p>
               </div>
@@ -238,7 +268,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold text-white tracking-tight">
                   Direct Peer-to-Peer UPI
                 </h3>
-                <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
+                <p className="text-sm text-gray-300 mt-2.5 leading-7">
                   Money settles directly into your bank account. VyapLink never sits between you and your cashflow.
                 </p>
               </div>
@@ -248,16 +278,16 @@ export default function LandingPage() {
       </section>
 
       {/* Elite Fintech Pricing */}
-      <section id="pricing" className="py-20 sm:py-28">
+      <section id="pricing" className="py-14 sm:py-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-xl mx-auto mb-14">
+          <div className="text-center max-w-xl mx-auto mb-12">
             <span className="font-mono text-[11px] uppercase tracking-widest text-indigo-400">
               Pricing
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-white mt-3">
               Keep 100% of every order.
             </h2>
-            <p className="text-sm sm:text-base text-zinc-400 mt-3">
+            <p className="text-sm sm:text-base text-gray-300 mt-3">
               No GMV cuts. No per-order fees. Flat predictable SaaS pricing.
             </p>
           </div>
@@ -376,27 +406,39 @@ export default function LandingPage() {
       </section>
 
       {/* Minimal Footer */}
-      <footer className="border-t border-white/[0.08] py-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+      <footer className="border-t border-white/[0.08] py-10 pb-24 sm:pb-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-zinc-300">VyapLink</span>
+            <span className="font-semibold text-gray-200">VyapLink</span>
             <span>·</span>
             <span>One link. One shop. Zero commission.</span>
           </div>
 
           <div className="flex items-center gap-5 font-mono">
-            <Link href="/lavanilla" className="hover:text-zinc-300 transition-colors">
+            <Link href="/lavanilla" className="hover:text-white transition-colors">
               /lavanilla
             </Link>
-            <Link href="/glowstudio" className="hover:text-zinc-300 transition-colors">
+            <Link href="/glowstudio" className="hover:text-white transition-colors">
               /glowstudio
             </Link>
-            <Link href="/khushijain" className="hover:text-zinc-300 transition-colors">
+            <Link href="/khushijain" className="hover:text-white transition-colors">
               /khushijain
             </Link>
           </div>
         </div>
       </footer>
+
+      {/* Floating WhatsApp Support Button */}
+      <a
+        href={supportWaUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with VyapLink support on WhatsApp"
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs shadow-[0_10px_30px_-5px_rgba(16,185,129,0.55)] ring-1 ring-white/20 transition-colors min-h-[44px]"
+      >
+        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+        <span className="hidden sm:inline">WhatsApp Support</span>
+      </a>
     </div>
   );
 }

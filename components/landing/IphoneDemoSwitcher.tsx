@@ -197,7 +197,7 @@ export function IphoneDemoSwitcher() {
                       /{v.slug}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-gray-300 mt-1 leading-relaxed">
                     {v.subtitle}
                   </p>
                 </div>
