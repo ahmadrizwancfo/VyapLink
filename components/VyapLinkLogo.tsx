@@ -16,6 +16,7 @@ export function VyapLinkLogo({
   className = '',
 }: VyapLinkLogoProps) {
   const src = variant === 'badge' ? '/logo-badge.png' : '/logo.png';
+  const isBrandWordmark = label.toLowerCase() === 'vyaplink';
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
@@ -29,7 +30,14 @@ export function VyapLinkLogo({
       />
       {showText && (
         <span className="font-display font-bold text-base tracking-tight text-brand-text">
-          {label}
+          {isBrandWordmark ? (
+            <>
+              <span>Vyap</span>
+              <span className="text-[#146C43]">Link</span>
+            </>
+          ) : (
+            label
+          )}
         </span>
       )}
     </span>
