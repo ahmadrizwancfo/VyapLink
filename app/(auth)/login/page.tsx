@@ -156,11 +156,13 @@ function LoginForm() {
             <span>Back to Home</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
-            <span className="w-6 h-6 rounded-lg bg-orange-600 text-white flex items-center justify-center font-bold text-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-xs shadow-[2px_2px_0_#151412]">
               V
             </span>
-            <span className="font-extrabold text-sm tracking-tight">VyapLink</span>
+            <span className="font-mono font-bold text-sm tracking-tight text-brand-text">
+              VYAPLINK.IN
+            </span>
           </div>
         </div>
 
@@ -300,7 +302,7 @@ function LoginForm() {
 
         <p className="mt-5 text-center text-[11px] text-dash-muted flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-dash-success" />
-          <span>Passwordless OTP auth • Zero commission on orders</span>
+          <span>1-Tap Email Code • Zero commission on orders</span>
         </p>
       </div>
     </div>

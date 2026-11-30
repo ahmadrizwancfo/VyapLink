@@ -454,7 +454,7 @@ export function SettingsClient({ store }: SettingsClientProps) {
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}
-            className="shrink-0 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold hover:bg-orange-700 active:scale-95 transition-all"
+            className="shrink-0 px-4 py-2 rounded-xl bg-brand-text text-brand-lime text-xs font-bold hover:opacity-90 active:scale-95 transition-all"
           >
             Upgrade
           </button>

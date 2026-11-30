@@ -52,7 +52,7 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
       <div className="relative z-10 w-full max-w-md max-h-[90dvh] bg-dash-card border border-dash-border rounded-t-mobile-drawer sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-safe">
         <div className="px-5 py-4 border-b border-dash-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center">
+            <span className="w-7 h-7 rounded-lg bg-brand-text text-brand-lime flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </span>
             <div>

@@ -178,10 +178,12 @@ export function ClaimClient({
         {/* Brand Bar */}
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center font-bold text-xs">
+            <span className="w-7 h-7 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-xs shadow-[2px_2px_0_#151412]">
               V
             </span>
-            <span className="font-extrabold text-sm tracking-tight">VyapLink</span>
+            <span className="font-mono font-bold text-sm tracking-tight text-brand-text">
+              VYAPLINK.IN
+            </span>
           </Link>
 
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">
@@ -419,7 +421,7 @@ export function ClaimClient({
 
         <p className="text-center text-[11px] text-dash-muted flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-dash-success" />
-          <span>Passwordless Email OTP • Verified Store Ownership Transfer</span>
+          <span>1-Tap Email Code • Instant Store Ownership</span>
         </p>
       </div>
     </div>

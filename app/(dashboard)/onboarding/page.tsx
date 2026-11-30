@@ -200,7 +200,7 @@ export default function OnboardingPage() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center font-bold text-sm">
+              <span className="w-7 h-7 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-sm shadow-[2px_2px_0_#151412]">
                 V
               </span>
               <span className="font-extrabold text-base tracking-tight">90-Second Setup</span>
@@ -509,7 +509,7 @@ export default function OnboardingPage() {
                   type="button"
                   disabled={submitting}
                   onClick={handleCreateStore}
-                  className="flex-1 py-3.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all disabled:opacity-60 shadow-sm"
+                  className="flex-1 py-3.5 px-4 rounded-xl bg-brand-text hover:opacity-95 text-brand-lime border-2 border-brand-text font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all disabled:opacity-60 shadow-ledger-sm"
                 >
                   {submitting ? (
                     <>
