@@ -6,6 +6,8 @@ import { getStorePlanStatus } from '@/lib/store-utils';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { BioLinkCard } from '@/components/dashboard/BioLinkCard';
 import {
+  CheckCircle2,
+  Circle,
   Eye,
   IndianRupee,
   MessageCircle,
@@ -63,10 +65,75 @@ export default async function DashboardOverviewPage() {
   const conversionRate =
     pageViews > 0 ? `${((whatsappOrders / pageViews) * 100).toFixed(1)}%` : '0%';
 
+  const hasProducts = (activeProductCount || 0) > 0;
+  const hasPaymentOrSocial = Boolean(store.payment_settings?.upi_id || store.instagram_handle);
+  const hasFirstOrder = whatsappOrders > 0;
+  const showLaunchChecklist = !hasProducts || !hasPaymentOrSocial || !hasFirstOrder;
+
   return (
     <div className="space-y-5">
       {/* Bio Link Card */}
       <BioLinkCard slug={store.slug} accentColor={store.accent_color} />
+
+      {/* 3-Step Launch Checklist */}
+      {showLaunchChecklist && (
+        <div className="p-4 sm:p-5 bg-dash-card rounded-2xl border border-dash-border space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-sm text-dash-text">Launch Checklist</h2>
+            <span className="text-[11px] font-semibold text-dash-primary bg-dash-primary/10 px-2 py-0.5 rounded-full">
+              {[hasProducts, hasPaymentOrSocial, hasFirstOrder].filter(Boolean).length}/3 done
+            </span>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            <Link
+              href="/dashboard/products"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-dash-bg hover:bg-slate-100 transition-colors"
+            >
+              <span className="flex items-center gap-2 font-semibold text-dash-text">
+                {hasProducts ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <Circle className="w-4 h-4 text-dash-muted shrink-0" />
+                )}
+                <span>Add or customize your products</span>
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-dash-muted" />
+            </Link>
+
+            <Link
+              href="/dashboard/settings"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-dash-bg hover:bg-slate-100 transition-colors"
+            >
+              <span className="flex items-center gap-2 font-semibold text-dash-text">
+                {hasPaymentOrSocial ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <Circle className="w-4 h-4 text-dash-muted shrink-0" />
+                )}
+                <span>Add your Direct UPI ID or Instagram handle</span>
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-dash-muted" />
+            </Link>
+
+            <Link
+              href={`/${store.slug}`}
+              target="_blank"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-dash-bg hover:bg-slate-100 transition-colors"
+            >
+              <span className="flex items-center gap-2 font-semibold text-dash-text">
+                {hasFirstOrder ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <Circle className="w-4 h-4 text-dash-muted shrink-0" />
+                )}
+                <span>Open your shop &amp; test a 1-tap WhatsApp order</span>
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-dash-muted" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Analytics Header */}
       <div className="flex items-center justify-between">

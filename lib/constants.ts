@@ -114,3 +114,123 @@ export const VYAPLINK_PRO_UPGRADE = {
   monthlyPrice: 199,
   yearlyPrice: 1999,
 };
+
+export interface StarterCatalogItem {
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  dietary_type?: 'veg' | 'non_veg' | null;
+  variants?: { label: string; price: number }[];
+  duration_mins?: number | null;
+}
+
+export const STARTER_CATALOGS: Record<BusinessType, StarterCatalogItem[]> = {
+  food: [
+    {
+      name: 'Belgian Chocolate Truffle Cake',
+      description: 'Sample item — tap Edit to replace with your own specialty',
+      category: 'Cakes',
+      price: 850,
+      dietary_type: 'veg',
+      variants: [
+        { label: '0.5 kg', price: 850 },
+        { label: '1.0 kg', price: 1600 },
+      ],
+    },
+    {
+      name: 'Fudge Brownie Box (Pack of 4)',
+      description: 'Sample item — customize price, photo & description',
+      category: 'Desserts',
+      price: 420,
+      dietary_type: 'veg',
+      variants: [],
+    },
+    {
+      name: 'Classic Blueberry Cheesecake',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'Cakes',
+      price: 950,
+      dietary_type: 'non_veg',
+      variants: [],
+    },
+  ],
+  service: [
+    {
+      name: 'Bridal Makeup & Hair Styling',
+      description: 'Sample service — tap Edit to set your own package & duration',
+      category: 'Bridal',
+      price: 12000,
+      duration_mins: 150,
+    },
+    {
+      name: 'Party / Reception Glam',
+      description: 'Sample service — customize pricing and time slots',
+      category: 'Party',
+      price: 4500,
+      duration_mins: 75,
+    },
+    {
+      name: 'Hair Spa & Blowdry',
+      description: 'Sample service — pause or delete anytime from Catalog',
+      category: 'Hair Care',
+      price: 1800,
+      duration_mins: 60,
+    },
+  ],
+  retail: [
+    {
+      name: 'Handcrafted Kundan Choker Set',
+      description: 'Sample product — tap Edit to upload your product photo',
+      category: 'Sets',
+      price: 2999,
+      variants: [
+        { label: 'Emerald', price: 2999 },
+        { label: 'Ruby', price: 2999 },
+      ],
+    },
+    {
+      name: '925 Silver Statement Ring',
+      description: 'Sample product — customize sizes, shades & price',
+      category: 'Rings',
+      price: 1499,
+      variants: [
+        { label: 'Size 12', price: 1499 },
+        { label: 'Size 14', price: 1499 },
+      ],
+    },
+    {
+      name: 'Festive Pearl Jhumkas',
+      description: 'Sample product — pause or delete anytime from Catalog',
+      category: 'Earrings',
+      price: 999,
+      variants: [],
+    },
+  ],
+  general: [
+    {
+      name: 'Signature Bestseller Item',
+      description: 'Sample item — tap Edit to add your product photo & details',
+      category: 'Featured',
+      price: 999,
+      variants: [],
+    },
+    {
+      name: 'Custom Gift Hamper',
+      description: 'Sample item — customize variants and pricing',
+      category: 'Gifts',
+      price: 1499,
+      variants: [
+        { label: 'Standard', price: 1499 },
+        { label: 'Deluxe', price: 2199 },
+      ],
+    },
+    {
+      name: 'Starter Pack',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'General',
+      price: 599,
+      variants: [],
+    },
+  ],
+};

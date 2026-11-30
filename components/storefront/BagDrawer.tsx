@@ -5,7 +5,7 @@ import { Store, CartItem } from '@/lib/types';
 import { buildWhatsAppDispatch, CheckoutDetails } from '@/lib/whatsapp';
 import { copyTextSafe } from '@/lib/clipboard';
 import { getStorePlanStatus } from '@/lib/store-utils';
-import { MessageCircle, Copy, Check, Trash2, Calendar, Clock, MapPin } from 'lucide-react';
+import { MessageCircle, Copy, Check, Trash2, Calendar, Clock, MapPin, Smartphone } from 'lucide-react';
 
 interface BagDrawerProps {
   isOpen: boolean;
@@ -44,12 +44,27 @@ export function BagDrawer({
   const [address, setAddress] = useState('');
   const [customerNote, setCustomerNote] = useState('');
   const [copied, setCopied] = useState(false);
+  const [upiCopied, setUpiCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen) return null;
 
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const totalDuration = items.reduce((sum, item) => sum + (item.durationMins || 0) * item.quantity, 0);
+  const isPaused = Boolean(store.service_config?.is_paused);
+  const upiId = store.payment_settings?.mode === 'upi' ? store.payment_settings.upi_id?.trim() : null;
+  const upiDeepLink = upiId
+    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(store.name)}&am=${totalAmount.toFixed(
+        2
+      )}&cu=INR&tn=${encodeURIComponent(`Order from ${store.name}`)}`
+    : null;
+
+  const handleCopyUpi = async () => {
+    if (!upiId) return;
+    await copyTextSafe(upiId);
+    setUpiCopied(true);
+    setTimeout(() => setUpiCopied(false), 2000);
+  };
 
   const handleCheckout = () => {
     if (!customerName.trim()) {
@@ -406,16 +421,50 @@ export function BagDrawer({
                 </span>
               </div>
 
+              {/* Direct UPI Payment Option (0% Commission) */}
+              {upiId && upiDeepLink && (
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                      <Smartphone className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                      <span>Direct UPI (0% Fee)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyUpi}
+                      className="text-[11px] font-mono font-semibold text-emerald-800 hover:underline flex items-center gap-1"
+                    >
+                      {upiCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{upiCopied ? 'Copied!' : upiId}</span>
+                    </button>
+                  </div>
+                  <a
+                    href={upiDeepLink}
+                    className="w-full py-2 px-3 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-50 transition-colors"
+                  >
+                    <span>Pay ₹{Number(totalAmount).toLocaleString('en-IN')} via UPI App</span>
+                  </a>
+                </div>
+              )}
+
               {/* Primary WhatsApp Action & Copy Fallback */}
               <div className="space-y-2 pt-1">
+                {isPaused && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 text-center">
+                    {store.service_config?.pause_note ||
+                      'Orders are temporarily paused by the seller.'}
+                  </div>
+                )}
+
                 <button
                   type="button"
+                  disabled={isPaused}
                   onClick={handleCheckout}
-                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all"
+                  className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ backgroundColor: '#25D366' }}
                 >
                   <MessageCircle className="w-5 h-5 fill-white text-white" />
-                  <span>Send Order via WhatsApp</span>
+                  <span>{isPaused ? 'Store Temporarily Paused' : 'Send Order via WhatsApp'}</span>
                 </button>
 
                 <button

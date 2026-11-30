@@ -46,8 +46,10 @@ export default function OnboardingPage() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [city, setCity] = useState('');
 
-  // Step 3: Logo & Tagline
+  // Step 3: Logo, Tagline, Instagram & Starter Catalog
   const [tagline, setTagline] = useState('');
+  const [instagramHandle, setInstagramHandle] = useState('');
+  const [seedStarterItems, setSeedStarterItems] = useState(true);
   const [compressedLogo, setCompressedLogo] = useState<CompressedImageResult | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -131,7 +133,9 @@ export default function OnboardingPage() {
         whatsappNumber,
         city,
         tagline,
+        instagramHandle,
         accentColor,
+        seedStarterItems,
       });
 
       if (result.error || !result.store) {
@@ -438,6 +442,35 @@ export default function OnboardingPage() {
                     style={{ fontSize: '16px' }}
                   />
                 </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-dash-muted">
+                    Instagram Handle (Optional)
+                  </label>
+                  <div className="flex items-center bg-dash-bg border border-dash-border rounded-xl overflow-hidden focus-within:border-dash-primary">
+                    <span className="pl-3.5 pr-1 text-sm font-semibold text-dash-muted">@</span>
+                    <input
+                      type="text"
+                      placeholder="yourhandle"
+                      value={instagramHandle}
+                      onChange={(e) => setInstagramHandle(e.target.value.replace(/^@/, ''))}
+                      className="w-full py-3 pr-3.5 bg-transparent text-dash-text focus:outline-none"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-dash-bg border border-dash-border cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={seedStarterItems}
+                    onChange={(e) => setSeedStarterItems(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded accent-orange-600 shrink-0"
+                  />
+                  <span className="text-xs text-dash-text leading-relaxed">
+                    <strong className="font-bold">Pre-fill 3 sample items</strong> so your storefront isn&apos;t empty right away (you can edit or delete them anytime).
+                  </span>
+                </label>
 
                 <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-start gap-2.5 text-xs text-indigo-950">
                   <Sparkles className="w-4 h-4 text-dash-primary shrink-0 mt-0.5" />

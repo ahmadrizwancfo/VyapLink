@@ -10,6 +10,8 @@ export interface ProductVariant {
 export interface ServiceConfig {
   slots: ('morning' | 'afternoon' | 'evening')[];
   modes: ('studio' | 'home_visit')[];
+  is_paused?: boolean;
+  pause_note?: string | null;
 }
 
 export interface PaymentSettings {

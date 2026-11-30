@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import { updateStoreSettingsAction } from '@/app/(dashboard)/actions';
 import { ImageUploadField } from './ImageUploadField';
 import { UpgradeModal } from './UpgradeModal';
-import { Check, CreditCard, Loader2, Save, Sparkles } from 'lucide-react';
+import { Check, CreditCard, Loader2, PauseCircle, Save, Sparkles } from 'lucide-react';
 
 interface SettingsClientProps {
   store: Store;
@@ -33,6 +33,10 @@ export function SettingsClient({ store }: SettingsClientProps) {
       modes: ['studio', 'home_visit'],
     }
   );
+  const [isPaused, setIsPaused] = useState(Boolean(store.service_config?.is_paused));
+  const [pauseNote, setPauseNote] = useState(store.service_config?.pause_note || '');
+  const [upiEnabled, setUpiEnabled] = useState(store.payment_settings?.mode === 'upi');
+  const [upiId, setUpiId] = useState(store.payment_settings?.upi_id || '');
 
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -106,7 +110,15 @@ export function SettingsClient({ store }: SettingsClientProps) {
         instagramHandle,
         logoUrl: finalLogoUrl,
         accentColor,
-        serviceConfig,
+        serviceConfig: {
+          ...serviceConfig,
+          is_paused: isPaused,
+          pause_note: pauseNote.trim() || null,
+        },
+        paymentSettings: {
+          mode: upiEnabled && upiId.trim() ? 'upi' : 'none',
+          upi_id: upiId.trim() || null,
+        },
       });
 
       if (res.error) {
@@ -318,6 +330,84 @@ export function SettingsClient({ store }: SettingsClientProps) {
           </div>
         )}
 
+        {/* Direct UPI Payments (0% Commission) */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-emerald-600" />
+              <div>
+                <h2 className="font-bold text-sm text-dash-text">Direct UPI Payments (0% Fee)</h2>
+                <p className="text-[11px] text-dash-muted">
+                  Show a 1-tap GPay / PhonePe / Paytm button inside the buyer&apos;s bag.
+                </p>
+              </div>
+            </div>
+            <label className="inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={upiEnabled}
+                onChange={(e) => setUpiEnabled(e.target.checked)}
+                className="w-4 h-4 rounded accent-emerald-600"
+              />
+            </label>
+          </div>
+
+          {upiEnabled && (
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Your UPI ID *
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. yourname@okaxis or 9876543210@ybl"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Store Availability / Pause Mode */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <PauseCircle className="w-4 h-4 text-amber-600" />
+              <div>
+                <h2 className="font-bold text-sm text-dash-text">Pause Store Orders</h2>
+                <p className="text-[11px] text-dash-muted">
+                  Temporarily pause checkout when booked out or on vacation.
+                </p>
+              </div>
+            </div>
+            <label className="inline-flex items-center cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={isPaused}
+                onChange={(e) => setIsPaused(e.target.checked)}
+                className="w-4 h-4 rounded accent-amber-600"
+              />
+            </label>
+          </div>
+
+          {isPaused && (
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Notice Shown to Buyers
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Booked out this weekend — taking pre-orders from Monday!"
+                value={pauseNote}
+                onChange={(e) => setPauseNote(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          )}
+        </div>
+
         {error && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
             {error}
@@ -340,22 +430,6 @@ export function SettingsClient({ store }: SettingsClientProps) {
           <span>Save Store Settings</span>
         </button>
       </form>
-
-      {/* Phase 2 Payments Preview Card */}
-      <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-2 opacity-90">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-dash-primary" />
-            <h2 className="font-bold text-sm text-dash-text">Online Payments</h2>
-          </div>
-          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider">
-            Phase 2 • Coming Soon
-          </span>
-        </div>
-        <p className="text-xs text-dash-muted leading-relaxed">
-          UPI Deep-Links, Razorpay &amp; Cashfree checkout links are scheduled for Phase 2. Right now, zero-fee WhatsApp orders maximize buyer conversion.
-        </p>
-      </div>
 
       {/* Subscription Card */}
       <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs flex items-center justify-between gap-3">

@@ -1,6 +1,10 @@
+'use client';
+
+import { useState } from 'react';
 import Image from 'next/image';
 import { Store } from '@/lib/types';
-import { MapPin } from 'lucide-react';
+import { copyTextSafe } from '@/lib/clipboard';
+import { Check, MapPin, Share2 } from 'lucide-react';
 
 function InstagramIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   return (
@@ -12,6 +16,7 @@ function InstagramIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
       <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
@@ -22,6 +27,27 @@ function InstagramIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
 
 export function StoreHeader({ store }: { store: Store }) {
   const accent = store.accent_color || '#DC4405';
+  const [shared, setShared] = useState(false);
+
+  const handleShare = async () => {
+    const shareUrl =
+      typeof window !== 'undefined' ? window.location.href : `https://vyaplink.in/${store.slug}`;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: store.name,
+          text: store.tagline || `Order from ${store.name} on VyapLink`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed; fall back to copy
+      }
+    }
+    await copyTextSafe(shareUrl);
+    setShared(true);
+    setTimeout(() => setShared(false), 2000);
+  };
 
   return (
     <header className="relative bg-store-surface border-b border-store-border overflow-hidden">
@@ -49,15 +75,30 @@ export function StoreHeader({ store }: { store: Store }) {
 
         {/* Store Title & Badges */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <h1 className="font-bold text-lg sm:text-xl text-store-text truncate tracking-tight">
-              {store.name}
-            </h1>
-            {store.plan === 'pro' && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
-                Verified
-              </span>
-            )}
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              <h1 className="font-bold text-lg sm:text-xl text-store-text truncate tracking-tight">
+                {store.name}
+              </h1>
+              {store.plan === 'pro' && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
+                  Verified
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Share store link"
+              className="shrink-0 w-9 h-9 rounded-xl border border-store-border bg-store-bg hover:bg-store-surface-warm flex items-center justify-center text-store-muted hover:text-store-text transition-colors"
+            >
+              {shared ? (
+                <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Share2 className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
           {store.tagline && (
@@ -69,7 +110,7 @@ export function StoreHeader({ store }: { store: Store }) {
           <div className="flex items-center gap-3 mt-2 text-xs text-store-muted font-medium">
             {store.city && (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-store-muted/80" />
+                <MapPin className="w-3.5 h-3.5 text-store-muted/80" aria-hidden="true" />
                 {store.city}
               </span>
             )}

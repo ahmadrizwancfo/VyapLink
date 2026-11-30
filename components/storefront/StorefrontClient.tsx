@@ -6,7 +6,7 @@ import { StoreHeader } from './StoreHeader';
 import { CategoryBar } from './CategoryBar';
 import { ProductCard } from './ProductCard';
 import { BagDrawer } from './BagDrawer';
-import { ShoppingBag } from 'lucide-react';
+import { PauseCircle, Search, ShoppingBag, X } from 'lucide-react';
 
 interface StorefrontClientProps {
   store: Store;
@@ -15,10 +15,16 @@ interface StorefrontClientProps {
 
 export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
   const [isBagOpen, setIsBagOpen] = useState(false);
+
+  const isPaused = Boolean(store.service_config?.is_paused);
+  const pauseNote =
+    store.service_config?.pause_note ||
+    'Orders are temporarily paused. Check back soon or DM us on Instagram.';
 
   const storageKey = `vyaplink_cart_${store.id}`;
 
@@ -54,19 +60,27 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   }, [cart, cartHydrated, storageKey]);
 
   const isFood = store.business_type === 'food';
+  const isService = store.business_type === 'service';
   const accent = store.accent_color || '#DC4405';
 
   // Extract unique categories
   const rawCategories = Array.from(new Set(products.map((p) => p.category)));
   const categories = ['All', ...rawCategories];
 
-  // Filter products based on selected category and veg-only toggle
+  // Filter products based on selected category, search query, and veg-only toggle
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredProducts = products.filter((p) => {
     if (selectedCategory !== 'All' && p.category !== selectedCategory) {
       return false;
     }
     if (isFood && vegOnly && p.dietary_type !== 'veg') {
       return false;
+    }
+    if (normalizedQuery) {
+      const hay = `${p.name} ${p.description || ''} ${p.category}`.toLowerCase();
+      if (!hay.includes(normalizedQuery)) {
+        return false;
+      }
     }
     return true;
   });
@@ -142,6 +156,14 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
       {/* Store Header */}
       <StoreHeader store={store} />
 
+      {/* Store Paused Banner */}
+      {isPaused && (
+        <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2 text-xs text-amber-900">
+          <PauseCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="font-medium leading-relaxed">{pauseNote}</p>
+        </div>
+      )}
+
       {/* Sticky Category Bar */}
       <CategoryBar
         categories={categories}
@@ -152,11 +174,52 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         onToggleVegOnly={() => setVegOnly(!vegOnly)}
       />
 
+      {/* Search Bar */}
+      {products.length > 0 && (
+        <div className="px-4 pt-3">
+          <div className="relative">
+            <Search
+              className="w-4 h-4 text-store-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              placeholder={isService ? 'Search services...' : 'Search menu or products...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-9 py-2.5 bg-store-surface border border-store-border rounded-xl text-store-text placeholder:text-store-muted/70 focus:outline-none focus:border-store-border-strong"
+              style={{ fontSize: '16px' }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-store-muted hover:text-store-text"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Products Feed */}
       <main className="flex-1 p-4 space-y-3.5 pb-24">
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center text-store-muted">
-            <p className="text-sm font-semibold">No products found in this category.</p>
+            <p className="text-sm font-semibold">
+              {normalizedQuery ? `No results for "${searchQuery}"` : 'No products found in this category.'}
+            </p>
+            {normalizedQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="mt-2 text-xs font-bold text-store-accent underline mr-3"
+              >
+                Clear search
+              </button>
+            )}
             {vegOnly && (
               <button
                 type="button"

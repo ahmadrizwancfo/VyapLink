@@ -4,9 +4,15 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDashboardContext } from '@/lib/dashboard-auth';
-import { validateSlug } from '@/lib/constants';
+import { STARTER_CATALOGS, validateSlug } from '@/lib/constants';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
-import { BusinessType, DietaryType, ProductVariant, ServiceConfig } from '@/lib/types';
+import {
+  BusinessType,
+  DietaryType,
+  PaymentSettings,
+  ProductVariant,
+  ServiceConfig,
+} from '@/lib/types';
 
 export async function checkSlugAvailabilityAction(rawSlug: string): Promise<{
   available: boolean;
@@ -43,8 +49,10 @@ export interface CreateStoreInput {
   whatsappNumber: string;
   city: string;
   tagline?: string;
+  instagramHandle?: string;
   logoUrl?: string | null;
   accentColor?: string;
+  seedStarterItems?: boolean;
 }
 
 export async function createStoreAction(input: CreateStoreInput) {
@@ -72,6 +80,10 @@ export async function createStoreAction(input: CreateStoreInput) {
     return { error: 'Business name is required.' };
   }
 
+  const cleanInstagram = input.instagramHandle
+    ? input.instagramHandle.trim().replace(/^@/, '')
+    : null;
+
   const { data: store, error } = await supabase
     .from('stores')
     .insert({
@@ -82,6 +94,7 @@ export async function createStoreAction(input: CreateStoreInput) {
       city: input.city.trim() || null,
       business_type: input.businessType,
       whatsapp_number: normalizedPhone,
+      instagram_handle: cleanInstagram,
       logo_url: input.logoUrl || null,
       accent_color: input.accentColor || '#DC4405',
       is_claimed: true,
@@ -96,8 +109,27 @@ export async function createStoreAction(input: CreateStoreInput) {
     return { error: error.message || 'Could not create store.' };
   }
 
+  // Seed 3 editable starter items so the new storefront is immediately live & testable
+  if (input.seedStarterItems !== false && store) {
+    const starterItems = STARTER_CATALOGS[input.businessType] || STARTER_CATALOGS.general;
+    const rows = starterItems.map((item, idx) => ({
+      store_id: store.id,
+      name: item.name,
+      description: item.description,
+      category: item.category,
+      price: item.price,
+      dietary_type: item.dietary_type ?? null,
+      variants: item.variants ?? [],
+      duration_mins: item.duration_mins ?? null,
+      is_available: true,
+      sort_order: idx + 1,
+    }));
+    await supabase.from('products').insert(rows);
+  }
+
   revalidateTag(`store-${cleanSlug}`);
   revalidatePath('/dashboard');
+  revalidatePath('/dashboard/products');
   return { store };
 }
 
@@ -237,6 +269,7 @@ export interface UpdateStoreSettingsInput {
   logoUrl?: string | null;
   accentColor: string;
   serviceConfig?: ServiceConfig;
+  paymentSettings?: PaymentSettings;
 }
 
 export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput) {
@@ -258,6 +291,15 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     ? input.instagramHandle.trim().replace(/^@/, '')
     : null;
 
+  const cleanUpi = input.paymentSettings?.upi_id?.trim() || null;
+  const nextPaymentSettings: PaymentSettings = input.paymentSettings
+    ? {
+        ...store.payment_settings,
+        mode: input.paymentSettings.mode === 'upi' && cleanUpi ? 'upi' : 'none',
+        upi_id: cleanUpi,
+      }
+    : store.payment_settings;
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('stores')
@@ -270,6 +312,7 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       logo_url: input.logoUrl !== undefined ? input.logoUrl : store.logo_url,
       accent_color: input.accentColor || store.accent_color,
       service_config: input.serviceConfig || store.service_config,
+      payment_settings: nextPaymentSettings,
     })
     .eq('id', store.id)
     .eq('owner_id', user.id)
