@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Store } from '@/lib/types';
 import { VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
+import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import { copyTextSafe } from '@/lib/clipboard';
 import { Check, Copy, MessageCircle, Sparkles, X } from 'lucide-react';
 
@@ -51,10 +52,8 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
 
       <div className="relative z-10 w-full max-w-md max-h-[90dvh] bg-dash-card border border-dash-border rounded-t-mobile-drawer sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-safe">
         <div className="px-5 py-4 border-b border-dash-border flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-brand-text text-brand-lime flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </span>
+          <div className="flex items-center gap-2.5">
+            <VyapLinkLogo size={28} variant="badge" showText={false} />
             <div>
               <h2 className="font-bold text-base text-dash-text">Upgrade to VyapLink Pro</h2>
               <p className="text-[11px] text-dash-muted">Unlimited products &amp; remove badge</p>

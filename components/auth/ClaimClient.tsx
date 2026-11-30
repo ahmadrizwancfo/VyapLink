@@ -11,6 +11,7 @@ import {
   InstagramEscapeBanner,
   useIsInAppWebView,
 } from '@/components/auth/InstagramEscapeBanner';
+import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import {
   CheckCircle2,
   ExternalLink,
@@ -177,13 +178,8 @@ export function ClaimClient({
       <div className="max-w-md mx-auto pt-4 sm:pt-10 space-y-5">
         {/* Brand Bar */}
         <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-xs shadow-[2px_2px_0_#151412]">
-              V
-            </span>
-            <span className="font-mono font-bold text-sm tracking-tight text-brand-text">
-              VYAPLINK.IN
-            </span>
+          <Link href="/" className="flex items-center">
+            <VyapLinkLogo size={28} variant="mark" label="VyapLink" />
           </Link>
 
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">

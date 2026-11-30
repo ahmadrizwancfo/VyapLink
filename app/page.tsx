@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { DmToReceiptHero } from '@/components/landing/DmToReceiptHero';
 import { IphoneDemoSwitcher } from '@/components/landing/IphoneDemoSwitcher';
+import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import { VYAPLINK_BRAND, VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
 
 const EARLY_CREATOR_AVATARS = [
@@ -45,13 +46,8 @@ export default function LandingPage() {
       {/* Architectural Sticky Header (Hyper-focused on Sign Up & Login) */}
       <header className="sticky top-0 z-50 bg-brand-bg/90 backdrop-blur-md border-b border-brand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-md bg-brand-lime border-2 border-brand-text flex items-center justify-center font-display font-bold text-sm text-brand-text shadow-[2px_2px_0_#151412]">
-              V
-            </span>
-            <span className="font-mono font-bold text-sm tracking-tight text-brand-text">
-              VYAPLINK.IN
-            </span>
+          <Link href="/" className="flex items-center">
+            <VyapLinkLogo size={30} variant="mark" label="VyapLink" />
           </Link>
 
           <nav className="flex items-center gap-3 sm:gap-6">
@@ -397,7 +393,7 @@ export default function LandingPage() {
       <footer className="border-t border-brand-border py-10 pb-24 sm:pb-10 bg-brand-surface/50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-brand-muted">
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono">
-            <span className="font-bold text-brand-text">VYAPLINK.IN</span>
+            <span className="font-bold text-brand-text">VyapLink</span>
             <span>·</span>
             <span>One link. One shop. Zero commission.</span>
           </div>

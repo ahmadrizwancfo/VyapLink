@@ -11,6 +11,7 @@ import {
   InstagramEscapeBanner,
   useIsInAppWebView,
 } from '@/components/auth/InstagramEscapeBanner';
+import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import { ArrowLeft, Loader2, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 
 function GoogleIcon() {
@@ -156,14 +157,7 @@ function LoginForm() {
             <span>Back to Home</span>
           </Link>
 
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-xs shadow-[2px_2px_0_#151412]">
-              V
-            </span>
-            <span className="font-mono font-bold text-sm tracking-tight text-brand-text">
-              VYAPLINK.IN
-            </span>
-          </div>
+          <VyapLinkLogo size={26} variant="mark" label="VyapLink" />
         </div>
 
         {/* Instagram WebView Detection Banner */}

@@ -14,9 +14,6 @@ export const metadata: Metadata = {
   title: 'VyapLink — One link. One shop. Zero commission.',
   description:
     'Turn your Instagram bio into a 1-tap WhatsApp storefront in 90 seconds. Built for Indian bakeries, salons, and boutiques. 0% commission.',
-  icons: {
-    icon: '/favicon.ico',
-  },
 };
 
 export default function RootLayout({

@@ -17,6 +17,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { CompressedImageResult } from '@/lib/image-compressor';
 import { ImageUploadField } from '@/components/dashboard/ImageUploadField';
+import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import {
   ArrowLeft,
   ArrowRight,
@@ -199,12 +200,7 @@ export default function OnboardingPage() {
         {/* Progress Header */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-md bg-brand-lime border-2 border-brand-text text-brand-text flex items-center justify-center font-display font-bold text-sm shadow-[2px_2px_0_#151412]">
-                V
-              </span>
-              <span className="font-extrabold text-base tracking-tight">90-Second Setup</span>
-            </div>
+            <VyapLinkLogo size={28} variant="mark" label="90-Second Setup" />
             <span className="text-xs font-bold text-dash-primary bg-dash-primary/10 px-2.5 py-1 rounded-full">
               Step {step} of 3
             </span>
