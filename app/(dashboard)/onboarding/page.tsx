@@ -200,7 +200,7 @@ export default function OnboardingPage() {
         {/* Progress Header */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <VyapLinkLogo size={28} variant="mark" label="90-Second Setup" />
+            <VyapLinkLogo size={28} variant="badge" label="90-Second Setup" />
             <span className="text-xs font-bold text-dash-primary bg-dash-primary/10 px-2.5 py-1 rounded-full">
               Step {step} of 3
             </span>

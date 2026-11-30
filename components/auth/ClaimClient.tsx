@@ -179,7 +179,7 @@ export function ClaimClient({
         {/* Brand Bar */}
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center">
-            <VyapLinkLogo size={28} variant="mark" label="VyapLink" />
+            <VyapLinkLogo size={28} variant="badge" label="VyapLink" />
           </Link>
 
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full">

@@ -10,12 +10,12 @@ interface VyapLinkLogoProps {
 
 export function VyapLinkLogo({
   size = 28,
-  variant = 'mark',
+  variant = 'badge',
   label = 'VyapLink',
   showText = true,
   className = '',
 }: VyapLinkLogoProps) {
-  const src = variant === 'badge' ? '/logo-badge.png' : '/logo.png';
+  const src = variant === 'mark' ? '/logo.png' : '/logo-badge.png';
   const isBrandWordmark = label.toLowerCase() === 'vyaplink';
 
   return (
@@ -25,15 +25,17 @@ export function VyapLinkLogo({
         alt="VyapLink logo"
         width={size}
         height={size}
-        className={`shrink-0 object-contain ${variant === 'badge' ? 'rounded-lg' : ''}`}
+        className={`shrink-0 object-contain ${variant !== 'mark' ? 'rounded-lg border border-brand-text' : ''}`}
         priority
       />
       {showText && (
-        <span className="font-display font-bold text-base tracking-tight text-brand-text">
+        <span className="font-display font-bold text-base tracking-tight text-brand-text inline-flex items-center">
           {isBrandWordmark ? (
             <>
               <span>Vyap</span>
-              <span className="text-[#146C43]">Link</span>
+              <span className="ml-0.5 px-1.5 py-0.5 rounded bg-brand-lime text-brand-text border border-brand-text leading-none">
+                Link
+              </span>
             </>
           ) : (
             label

@@ -157,7 +157,7 @@ function LoginForm() {
             <span>Back to Home</span>
           </Link>
 
-          <VyapLinkLogo size={26} variant="mark" label="VyapLink" />
+          <VyapLinkLogo size={26} variant="badge" label="VyapLink" />
         </div>
 
         {/* Instagram WebView Detection Banner */}
