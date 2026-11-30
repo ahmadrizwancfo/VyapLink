@@ -13,11 +13,13 @@ const config: Config = {
         brand: {
           bg: 'var(--brand-bg)',
           surface: 'var(--brand-surface)',
-          'surface-hover': 'var(--brand-surface-hover)',
+          card: 'var(--brand-surface-card)',
           text: 'var(--brand-text)',
           muted: 'var(--brand-muted)',
-          accent: 'var(--brand-accent)',
-          'accent-bright': 'var(--brand-accent-bright)',
+          border: 'var(--brand-border)',
+          lime: 'var(--brand-lime)',
+          vermilion: 'var(--brand-vermilion)',
+          emerald: 'var(--brand-emerald)',
         },
         store: {
           bg: 'hsl(var(--store-bg) / <alpha-value>)',
@@ -54,8 +56,8 @@ const config: Config = {
         },
       },
       fontFamily: {
+        display: ['"Space Grotesk"', '"Inter"', 'system-ui', 'sans-serif'],
         sans: ['"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       borderRadius: {
@@ -67,8 +69,9 @@ const config: Config = {
         'store-card': '0 1px 3px 0 rgb(28 25 23 / 0.06), 0 1px 2px -1px rgb(28 25 23 / 0.04)',
         'store-drawer': '0 -8px 30px 0 rgb(0 0 0 / 0.15)',
         'store-float': '0 10px 25px -3px rgb(28 25 23 / 0.12), 0 4px 6px -4px rgb(28 25 23 / 0.06)',
-        'cinematic': '0 24px 80px -12px rgba(0, 0, 0, 0.85)',
-        'indigo-glow': '0 0 40px -8px rgba(99, 102, 241, 0.55)',
+        'ledger': '5px 5px 0 #151412',
+        'ledger-sm': '3px 3px 0 #151412',
+        'ledger-emerald': '5px 5px 0 #146C43',
       },
       keyframes: {
         'drawer-slide-up': {

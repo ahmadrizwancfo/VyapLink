@@ -3,15 +3,16 @@
 @tailwind utilities;
 
 :root {
-  /* Surface C: Brand & Landing (Obsidian Monochrome + Electric Indigo) */
-  --brand-bg: #070709;
-  --brand-surface: #0C0C10;
-  --brand-surface-hover: #121218;
-  --brand-text: #FAFAFA;
-  --brand-muted: #A1A1AA;
-  --brand-border: rgba(255, 255, 255, 0.08);
-  --brand-accent: #6366F1;
-  --brand-accent-bright: #818CF8;
+  /* Surface C: Brand & Landing (Bazaar Ledger — Warm Newsprint & Pitch Ink) */
+  --brand-bg: #F4EFE0;
+  --brand-surface: #EAE2CF;
+  --brand-surface-card: #FAF7EE;
+  --brand-text: #151412;
+  --brand-muted: #5C5549;
+  --brand-border: #C9BEA6;
+  --brand-lime: #C8F550;
+  --brand-vermilion: #D9381E;
+  --brand-emerald: #146C43;
 
   /* Surface A: Storefront Base (Warm Boutique & Food) */
   --store-bg: 36 33% 97%;             /* #FBF9F5: Warm Linen / Cardamom Cream */
@@ -59,17 +60,76 @@
   font-feature-settings: "cv02", "cv03", "tnum";
 }
 
-/* Brand Bento Specular Highlight & Hairline Grid */
-.bento-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+/* Kinetic Motion Utilities */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
-.bg-hairline-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
+@keyframes floatBubble {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes beamPulse {
+  0%, 100% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 0 rgba(217, 56, 30, 0.25);
+  }
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 8px rgba(200, 245, 80, 0.25);
+  }
+}
+
+@keyframes springPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 24s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-float-slow {
+  animation: floatBubble 4.2s ease-in-out infinite;
+}
+
+.animate-beam-pulse {
+  animation: beamPulse 2.4s ease-in-out infinite;
+}
+
+.animate-spring-pop {
+  animation: springPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float-slow,
+  .animate-beam-pulse,
+  .animate-spring-pop {
+    animation: none !important;
+  }
 }
 
 /* Hide scrollbars for horizontal chip bars */

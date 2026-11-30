@@ -33,7 +33,6 @@ interface VerticalConfig {
   storeName: string;
   slug: string;
   city: string;
-  accentHex: string;
   ctaLabel: string;
   ctaPrice: string;
   contextChip: string;
@@ -50,7 +49,6 @@ const VERTICALS: Record<VerticalKey, VerticalConfig> = {
     storeName: 'La Vanilla Bakes',
     slug: 'lavanilla',
     city: 'Bengaluru',
-    accentHex: '#10B981',
     ctaLabel: 'Order on WhatsApp',
     ctaPrice: '₹850',
     contextChip: 'Delivery: Tomorrow, 5 PM',
@@ -87,7 +85,6 @@ const VERTICALS: Record<VerticalKey, VerticalConfig> = {
     storeName: 'Glow Studio by Sneha',
     slug: 'glowstudio',
     city: 'Mumbai',
-    accentHex: '#818CF8',
     ctaLabel: 'Book Slot on WhatsApp',
     ctaPrice: '₹12,000',
     contextChip: 'Morning Slot · In-Studio',
@@ -122,7 +119,6 @@ const VERTICALS: Record<VerticalKey, VerticalConfig> = {
     storeName: 'Khushi Jain Jewellery',
     slug: 'khushijain',
     city: 'Jaipur',
-    accentHex: '#F59E0B',
     ctaLabel: 'Order on WhatsApp',
     ctaPrice: '₹3,499',
     contextChip: 'Pan-India Insured Dispatch',
@@ -158,7 +154,7 @@ export function IphoneDemoSwitcher() {
   return (
     <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
       {/* Left: Vertical Selector Pills + Polymorphic Breakdown */}
-      <div className="lg:col-span-6 space-y-6">
+      <div className="lg:col-span-6 space-y-5">
         <div className="space-y-3" role="tablist" aria-label="Storefront verticals">
           {(['food', 'service', 'retail'] as const).map((key) => {
             const v = VERTICALS[key];
@@ -174,15 +170,15 @@ export function IphoneDemoSwitcher() {
                 onClick={() => setActiveTab(key)}
                 className={`w-full text-left p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex items-start gap-4 ${
                   isActive
-                    ? 'bg-white/[0.06] border-indigo-500/60 shadow-[0_0_30px_-10px_rgba(99,102,241,0.45)]'
-                    : 'bg-white/[0.015] border-white/[0.08] hover:border-white/[0.16] hover:bg-white/[0.03]'
+                    ? 'bg-brand-card border-2 border-brand-text shadow-ledger-sm'
+                    : 'bg-brand-surface/70 border-brand-border hover:border-brand-text/50'
                 }`}
               >
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
                     isActive
-                      ? 'bg-indigo-500/15 border-indigo-400/40 text-indigo-300'
-                      : 'bg-white/[0.03] border-white/[0.08] text-zinc-400'
+                      ? 'bg-brand-lime border-brand-text text-brand-text'
+                      : 'bg-brand-bg border-brand-border text-brand-muted'
                   }`}
                 >
                   <Icon className="w-4 h-4" aria-hidden="true" />
@@ -190,14 +186,14 @@ export function IphoneDemoSwitcher() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm sm:text-base font-semibold text-zinc-100 tracking-tight">
+                    <span className="text-sm sm:text-base font-bold text-brand-text tracking-tight">
                       {v.label}
                     </span>
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="font-mono text-[11px] font-semibold text-brand-muted">
                       /{v.slug}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-gray-300 mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-brand-muted mt-1 leading-relaxed">
                     {v.subtitle}
                   </p>
                 </div>
@@ -207,14 +203,14 @@ export function IphoneDemoSwitcher() {
         </div>
 
         {/* Active Vertical Spec Strip */}
-        <div className="bento-card rounded-2xl border border-white/[0.08] p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-indigo-300">
+        <div className="rounded-2xl border border-brand-border bg-brand-card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-dashed border-brand-border">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-vermilion">
               Adaptive Schema · {current.index}
             </span>
             <Link
               href={`/${current.slug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100 hover:text-indigo-300 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-brand-text hover:text-brand-emerald transition-colors"
             >
               <span>Open /{current.slug}</span>
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -223,8 +219,8 @@ export function IphoneDemoSwitcher() {
 
           <ul className="grid sm:grid-cols-2 gap-2.5">
             {current.capabilities.map((cap) => (
-              <li key={cap} className="text-xs text-zinc-300 flex items-start gap-2 leading-relaxed">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-1.5 shrink-0" />
+              <li key={cap} className="text-xs text-brand-text flex items-start gap-2 leading-relaxed">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-emerald mt-1.5 shrink-0" />
                 <span>{cap}</span>
               </li>
             ))}
@@ -232,83 +228,66 @@ export function IphoneDemoSwitcher() {
         </div>
       </div>
 
-      {/* Right: Realistic Interactive iPhone Mockup */}
+      {/* Right: Tactile Ledger iPhone Frame */}
       <div className="lg:col-span-6 flex justify-center">
         <div className="relative w-full max-w-[330px]">
-          {/* Ambient Indigo Aura behind Phone */}
-          <div
-            aria-hidden="true"
-            className="absolute -inset-6 rounded-[56px] bg-indigo-500/15 blur-3xl pointer-events-none"
-          />
-
-          {/* iPhone Hardware Bezel */}
-          <div className="relative rounded-[46px] border-[6px] border-zinc-800 bg-[#0B0B0F] p-2.5 shadow-cinematic ring-1 ring-white/10">
-            {/* Inner Screen */}
-            <div className="rounded-[36px] bg-[#0F1015] overflow-hidden border border-white/[0.06] flex flex-col min-h-[540px]">
-              {/* Status Bar + Dynamic Island */}
-              <div className="px-5 pt-3 pb-2 flex items-center justify-between bg-[#0B0B0F]">
-                <span className="font-mono text-[11px] font-medium text-zinc-300">9:41</span>
-                <div className="w-24 h-5 rounded-full bg-black border border-white/10" aria-hidden="true" />
-                <div className="flex items-center gap-1" aria-hidden="true">
-                  <span className="w-3 h-2 rounded-[2px] bg-zinc-300" />
-                </div>
+          <div className="rounded-[42px] border-[4px] border-brand-text bg-brand-text p-2 shadow-ledger">
+            <div className="rounded-[34px] bg-brand-card overflow-hidden border border-brand-border flex flex-col min-h-[530px]">
+              {/* Status Bar */}
+              <div className="px-5 pt-3 pb-2 flex items-center justify-between bg-brand-surface border-b border-brand-border">
+                <span className="font-mono text-[11px] font-bold text-brand-text">9:41</span>
+                <div className="w-20 h-4 rounded-full bg-brand-text" aria-hidden="true" />
+                <span className="font-mono text-[10px] font-bold text-brand-emerald">LIVE</span>
               </div>
 
-              {/* Instagram In-App URL Bar */}
-              <div className="px-4 py-2 border-b border-white/[0.06] bg-[#0B0B0F] flex items-center justify-between">
-                <span className="font-mono text-[10px] text-zinc-400 truncate">
+              {/* Instagram URL Bar */}
+              <div className="px-4 py-2 border-b border-brand-border bg-brand-bg flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold text-brand-muted truncate">
                   vyaplink.in/{current.slug}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  Live
+                <span className="px-1.5 py-0.5 rounded bg-brand-lime border border-brand-text font-mono text-[9px] font-bold text-brand-text">
+                  0% FEE
                 </span>
               </div>
 
-              {/* Smoothly Transitioning Polymorphic Screen Content */}
+              {/* Morphing Screen Content */}
               <div
                 key={current.id}
-                className="p-4 flex-1 flex flex-col justify-between animate-fade-in"
+                className="p-4 flex-1 flex flex-col justify-between animate-spring-pop"
               >
                 <div className="space-y-3.5">
-                  {/* Store Header inside Phone */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-bold text-white tracking-tight">
-                        {current.storeName}
-                      </h3>
-                      <p className="text-[11px] text-zinc-400 flex items-center gap-1 mt-0.5">
-                        <MapPin className="w-3 h-3 text-zinc-500" aria-hidden="true" />
-                        <span>{current.city}</span>
-                      </p>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.06] text-zinc-300 border border-white/[0.08]">
-                      0% Fee
-                    </span>
+                  <div>
+                    <h3 className="text-base font-bold text-brand-text tracking-tight font-display">
+                      {current.storeName}
+                    </h3>
+                    <p className="text-[11px] text-brand-muted flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3" aria-hidden="true" />
+                      <span>{current.city}</span>
+                    </p>
                   </div>
 
-                  {/* Polymorphic Context Strip */}
-                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07] text-[11px] text-zinc-200">
+                  {/* Context Strip */}
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-surface border border-brand-border text-[11px] text-brand-text font-medium">
                     {activeTab === 'food' && (
-                      <Calendar className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <Calendar className="w-3.5 h-3.5 text-brand-emerald shrink-0" aria-hidden="true" />
                     )}
                     {activeTab === 'service' && (
-                      <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
+                      <Clock className="w-3.5 h-3.5 text-brand-vermilion shrink-0" aria-hidden="true" />
                     )}
                     {activeTab === 'retail' && (
-                      <Layers className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                      <Layers className="w-3.5 h-3.5 text-brand-text shrink-0" aria-hidden="true" />
                     )}
-                    <span className="truncate font-medium">{current.contextChip}</span>
+                    <span className="truncate">{current.contextChip}</span>
                   </div>
 
-                  {/* Polymorphic Product Cards */}
+                  {/* Product Cards */}
                   <div className="space-y-2.5">
                     {current.items.map((item) => (
                       <div
                         key={item.name}
-                        className="p-2.5 rounded-2xl bg-white/[0.03] border border-white/[0.08] flex gap-3 items-center"
+                        className="p-2.5 rounded-xl bg-brand-bg border border-brand-border flex gap-3 items-center"
                       >
-                        <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-zinc-800 shrink-0">
+                        <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-brand-surface shrink-0 border border-brand-border">
                           <Image
                             src={item.img}
                             alt={item.name}
@@ -322,28 +301,28 @@ export function IphoneDemoSwitcher() {
                           <div className="flex items-center gap-1.5">
                             {typeof item.veg === 'boolean' && (
                               <span
-                                className={`inline-flex items-center justify-center w-3.5 h-3.5 border rounded-[3px] bg-black/40 shrink-0 ${
-                                  item.veg ? 'border-emerald-500' : 'border-red-500'
+                                className={`inline-flex items-center justify-center w-3.5 h-3.5 border rounded-[3px] bg-brand-card shrink-0 ${
+                                  item.veg ? 'border-fssai-veg' : 'border-fssai-nonveg'
                                 }`}
                                 aria-label={item.veg ? 'Vegetarian' : 'Non-Vegetarian'}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    item.veg ? 'bg-emerald-500' : 'bg-red-500'
+                                    item.veg ? 'bg-fssai-veg' : 'bg-fssai-nonveg'
                                   }`}
                                 />
                               </span>
                             )}
-                            <h4 className="text-xs font-semibold text-zinc-100 truncate">
+                            <h4 className="text-xs font-bold text-brand-text truncate">
                               {item.name}
                             </h4>
                           </div>
 
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-price text-xs font-bold text-white">
+                            <span className="font-price font-mono text-xs font-bold text-brand-text">
                               {item.price}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-400 truncate">
+                            <span className="text-[10px] font-mono text-brand-muted truncate">
                               {item.meta}
                             </span>
                           </div>
@@ -353,10 +332,10 @@ export function IphoneDemoSwitcher() {
                               {item.variants.map((variant, idx) => (
                                 <span
                                   key={variant}
-                                  className={`px-1.5 py-0.5 rounded-md text-[9px] font-medium border ${
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold border ${
                                     idx === 0
-                                      ? 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200'
-                                      : 'bg-white/[0.03] border-white/[0.08] text-zinc-400'
+                                      ? 'bg-brand-lime border-brand-text text-brand-text'
+                                      : 'bg-brand-card border-brand-border text-brand-muted'
                                   }`}
                                 >
                                   {variant}
@@ -371,18 +350,18 @@ export function IphoneDemoSwitcher() {
                 </div>
 
                 {/* Bottom Sticky WhatsApp Checkout inside iPhone */}
-                <div className="pt-4 mt-4 border-t border-white/[0.06] space-y-2">
+                <div className="pt-4 mt-4 border-t border-dashed border-brand-border space-y-2">
                   <Link
                     href={`/${current.slug}`}
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-between transition-colors"
+                    className="w-full py-2.5 px-3 rounded-xl bg-brand-emerald hover:opacity-95 text-brand-card font-mono font-bold text-xs flex items-center justify-between border border-brand-text shadow-ledger-sm transition-opacity"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{current.ctaLabel}</span>
                     </span>
-                    <span className="font-price font-mono">{current.ctaPrice}</span>
+                    <span className="font-price">{current.ctaPrice}</span>
                   </Link>
-                  <p className="text-[10px] text-center text-zinc-500 font-mono">
+                  <p className="text-[10px] text-center text-brand-muted font-mono">
                     Tap to open live /{current.slug} storefront
                   </p>
                 </div>
