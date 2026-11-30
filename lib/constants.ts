@@ -63,6 +63,101 @@ export const ACCENT_PRESETS = [
   { name: 'Espresso', hex: '#1C1917' },
 ] as const;
 
+export type OnboardingCategoryId =
+  | 'food_beverages'
+  | 'fashion_apparel'
+  | 'beauty_cosmetics'
+  | 'electronics_gadgets'
+  | 'home_living'
+  | 'health_wellness'
+  | 'jewellery'
+  | 'services_bookings'
+  | 'something_else';
+
+export interface OnboardingCategoryOption {
+  id: OnboardingCategoryId;
+  businessType: BusinessType;
+  label: string;
+  subtitle: string;
+  emoji: string;
+  accent: string;
+}
+
+export const ONBOARDING_CATEGORIES: OnboardingCategoryOption[] = [
+  {
+    id: 'food_beverages',
+    businessType: 'food',
+    label: 'Food & Beverages',
+    subtitle: 'Veg/Non-Veg dots, weights & delivery date',
+    emoji: '🍰',
+    accent: '#DC4405',
+  },
+  {
+    id: 'fashion_apparel',
+    businessType: 'retail',
+    label: 'Fashion & Apparel',
+    subtitle: 'Sizes (S/M/L), colors & outfit sets',
+    emoji: '👗',
+    accent: '#E11D48',
+  },
+  {
+    id: 'beauty_cosmetics',
+    businessType: 'retail',
+    label: 'Beauty & Cosmetics',
+    subtitle: 'Shades, skincare kits & gift combos',
+    emoji: '💄',
+    accent: '#7C3AED',
+  },
+  {
+    id: 'electronics_gadgets',
+    businessType: 'retail',
+    label: 'Electronics & Gadgets',
+    subtitle: 'Accessories, models & warranty notes',
+    emoji: '🎧',
+    accent: '#1C1917',
+  },
+  {
+    id: 'home_living',
+    businessType: 'retail',
+    label: 'Home & Living',
+    subtitle: 'Candles, decor, bedding & hampers',
+    emoji: '🪴',
+    accent: '#059669',
+  },
+  {
+    id: 'health_wellness',
+    businessType: 'service',
+    label: 'Health & Wellness',
+    subtitle: 'Sessions, consultations & time slots',
+    emoji: '🧘',
+    accent: '#059669',
+  },
+  {
+    id: 'jewellery',
+    businessType: 'retail',
+    label: 'Jewellery',
+    subtitle: 'Ring sizes, finishes & bridal sets',
+    emoji: '💍',
+    accent: '#B45309',
+  },
+  {
+    id: 'services_bookings',
+    businessType: 'service',
+    label: 'Services & Bookings',
+    subtitle: 'Salons, MUAs, time slots & home visits',
+    emoji: '✨',
+    accent: '#7C3AED',
+  },
+  {
+    id: 'something_else',
+    businessType: 'general',
+    label: 'Something Else',
+    subtitle: 'Clean catalog with delivery & pickup',
+    emoji: '🛍️',
+    accent: '#059669',
+  },
+];
+
 export const BUSINESS_TYPE_OPTIONS: Array<{
   id: BusinessType;
   label: string;
@@ -233,4 +328,148 @@ export const STARTER_CATALOGS: Record<BusinessType, StarterCatalogItem[]> = {
       variants: [],
     },
   ],
+};
+
+export const STARTER_CATALOGS_BY_CATEGORY: Record<OnboardingCategoryId, StarterCatalogItem[]> = {
+  food_beverages: STARTER_CATALOGS.food,
+  fashion_apparel: [
+    {
+      name: 'Cotton Chikankari Kurti Set',
+      description: 'Sample item — tap Edit to add your own photos & sizes',
+      category: 'Kurtis',
+      price: 1499,
+      variants: [
+        { label: 'S', price: 1499 },
+        { label: 'M', price: 1499 },
+        { label: 'L', price: 1499 },
+      ],
+    },
+    {
+      name: 'Linen Co-ord Set',
+      description: 'Sample item — customize fabric details and price',
+      category: 'Co-ords',
+      price: 1899,
+      variants: [
+        { label: 'Ivory', price: 1899 },
+        { label: 'Sage', price: 1899 },
+      ],
+    },
+    {
+      name: 'Handblock Dupatta',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'Dupattas',
+      price: 699,
+      variants: [],
+    },
+  ],
+  beauty_cosmetics: [
+    {
+      name: 'Vitamin C Glow Facial Serum',
+      description: 'Sample item — tap Edit to add ingredients & your photo',
+      category: 'Skincare',
+      price: 799,
+      variants: [
+        { label: '30 ml', price: 799 },
+        { label: '50 ml', price: 1199 },
+      ],
+    },
+    {
+      name: 'Velvet Matte Lip Tint',
+      description: 'Sample item — customize shades and pricing',
+      category: 'Lips',
+      price: 499,
+      variants: [
+        { label: 'Rosewood', price: 499 },
+        { label: 'Berry', price: 499 },
+      ],
+    },
+    {
+      name: 'Bridal Glow Gift Box',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'Combos',
+      price: 1999,
+      variants: [],
+    },
+  ],
+  electronics_gadgets: [
+    {
+      name: 'MagSafe Wireless Earbuds Case',
+      description: 'Sample item — tap Edit to add model compatibility & photo',
+      category: 'Audio',
+      price: 899,
+      variants: [
+        { label: 'Matte Black', price: 899 },
+        { label: 'Midnight Blue', price: 899 },
+      ],
+    },
+    {
+      name: 'Foldable Aluminium Phone Stand',
+      description: 'Sample item — customize specs and pricing',
+      category: 'Desk Gear',
+      price: 649,
+      variants: [],
+    },
+    {
+      name: '20W Fast Braided Type-C Cable',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'Cables',
+      price: 399,
+      variants: [
+        { label: '1m', price: 399 },
+        { label: '2m', price: 499 },
+      ],
+    },
+  ],
+  home_living: [
+    {
+      name: 'Hand-Poured Soy Wax Candle',
+      description: 'Sample item — tap Edit to add scents & your photo',
+      category: 'Candles',
+      price: 549,
+      variants: [
+        { label: 'Vanilla Oud', price: 549 },
+        { label: 'Jasmine', price: 549 },
+      ],
+    },
+    {
+      name: 'Tufted Cotton Cushion Cover (Set of 2)',
+      description: 'Sample item — customize dimensions and price',
+      category: 'Decor',
+      price: 999,
+      variants: [],
+    },
+    {
+      name: 'Ceramic Matte Vase',
+      description: 'Sample item — pause or delete anytime from Catalog',
+      category: 'Vases',
+      price: 799,
+      variants: [],
+    },
+  ],
+  health_wellness: [
+    {
+      name: '1-on-1 Nutrition & Diet Consultation',
+      description: 'Sample session — tap Edit to set your duration & slots',
+      category: 'Consultations',
+      price: 1200,
+      duration_mins: 45,
+    },
+    {
+      name: 'Personal Yoga & Mobility Session',
+      description: 'Sample session — customize in-studio or online options',
+      category: 'Yoga',
+      price: 800,
+      duration_mins: 60,
+    },
+    {
+      name: 'Relaxing Deep Tissue Therapy',
+      description: 'Sample session — pause or delete anytime from Catalog',
+      category: 'Therapy',
+      price: 1800,
+      duration_mins: 60,
+    },
+  ],
+  jewellery: STARTER_CATALOGS.retail,
+  services_bookings: STARTER_CATALOGS.service,
+  something_else: STARTER_CATALOGS.general,
 };

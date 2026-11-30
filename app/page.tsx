@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
   MessageCircle,
   MessageSquareText,
@@ -31,19 +30,19 @@ export default function LandingPage() {
       {/* Top Kinetic Marquee Strip */}
       <div className="bg-brand-text text-brand-bg border-b border-brand-text py-2 overflow-hidden">
         <div className="animate-marquee font-mono text-[11px] font-semibold tracking-wider uppercase gap-8 flex items-center">
-          <span>● VYAPLINK.IN/LAVANILLA · ₹1,600 ORDER</span>
+          <span>● EASY WHATSAPP ORDERS</span>
           <span className="text-brand-lime">0% COMMISSION</span>
-          <span>● VYAPLINK.IN/GLOWSTUDIO · ₹12,000 BOOKING</span>
-          <span className="text-brand-lime">90s SETUP</span>
-          <span>● VYAPLINK.IN/KHUSHIJAIN · ₹3,499 ORDER</span>
-          <span className="text-brand-lime">INSTAGRAM WEBVIEW NATIVE</span>
-          <span>● VYAPLINK.IN/LAVANILLA · ₹1,600 ORDER</span>
+          <span>● FAST CHECKOUT IN 1 TAP</span>
+          <span className="text-brand-lime">90-SECOND SETUP</span>
+          <span>● MADE FOR INDIAN SELLERS</span>
+          <span className="text-brand-lime">WORKS INSIDE INSTAGRAM</span>
+          <span>● EASY WHATSAPP ORDERS</span>
           <span className="text-brand-lime">0% COMMISSION</span>
-          <span>● VYAPLINK.IN/GLOWSTUDIO · ₹12,000 BOOKING</span>
+          <span>● FAST CHECKOUT IN 1 TAP</span>
         </div>
       </div>
 
-      {/* Architectural Sticky Header */}
+      {/* Architectural Sticky Header (Hyper-focused on Sign Up & Login) */}
       <header className="sticky top-0 z-50 bg-brand-bg/90 backdrop-blur-md border-b border-brand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
@@ -60,7 +59,7 @@ export default function LandingPage() {
               href="#demo"
               className="font-mono text-xs font-semibold text-brand-muted hover:text-brand-text transition-colors hidden sm:inline-block"
             >
-              Verticals
+              How It Works
             </a>
             <a
               href="#pricing"
@@ -68,13 +67,6 @@ export default function LandingPage() {
             >
               Pricing
             </a>
-            <Link
-              href="/lavanilla"
-              className="font-mono text-xs font-semibold text-brand-muted hover:text-brand-text transition-colors hidden md:inline-flex items-center gap-1"
-            >
-              <span>/lavanilla</span>
-              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-            </Link>
             <Link
               href="/login"
               className="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-brand-text text-brand-lime hover:opacity-90 border border-brand-text shadow-[2px_2px_0_#146C43] transition-opacity min-h-[36px] inline-flex items-center"
@@ -85,18 +77,17 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section: Swiss Poster Typography + Kinetic DM-to-Receipt Conveyor */}
+      {/* Hero Section */}
       <section className="border-b border-brand-border">
         <div className="max-w-6xl mx-auto border-x border-brand-border">
-          {/* Upper Poster Headline Block */}
           <div className="p-6 sm:p-10 md:p-14 space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime border border-brand-text font-mono text-[11px] font-bold uppercase tracking-wider text-brand-text">
                 <span className="w-2 h-2 rounded-full bg-brand-emerald" aria-hidden="true" />
-                NO. 001 / DM-TO-WHATSAPP ENGINE
+                NO. 001 / MADE FOR INSTAGRAM &amp; WHATSAPP SELLERS
               </span>
               <span className="font-mono text-[11px] text-brand-muted uppercase tracking-wider">
-                Built for Indian Bakers, Salons &amp; Boutiques
+                For Home Bakers, Salons &amp; Boutiques
               </span>
             </div>
 
@@ -111,7 +102,7 @@ export default function LandingPage() {
                 <strong className="text-brand-text font-semibold">
                   One link. One shop. Zero commission.
                 </strong>{' '}
-                Turn your Instagram bio into a 1-tap WhatsApp storefront in 90 seconds.
+                Turn your Instagram bio into an easy WhatsApp shop in 90 seconds.
               </p>
 
               <div className="md:col-span-5 flex flex-col sm:flex-row md:justify-end gap-3">
@@ -119,16 +110,15 @@ export default function LandingPage() {
                   href="/login"
                   className="px-6 py-3.5 rounded-xl font-mono font-bold text-xs sm:text-sm bg-brand-text text-brand-lime border-2 border-brand-text shadow-ledger-emerald hover:opacity-95 inline-flex items-center justify-center gap-2 transition-opacity min-h-[48px]"
                 >
-                  <span>LAUNCH YOUR SHOP</span>
+                  <span>CREATE YOUR SHOP FREE</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
-                <Link
-                  href="/lavanilla"
+                <a
+                  href="#pricing"
                   className="px-6 py-3.5 rounded-xl font-mono font-bold text-xs sm:text-sm bg-brand-card hover:bg-brand-surface border-2 border-brand-text text-brand-text inline-flex items-center justify-center gap-2 transition-colors min-h-[48px]"
                 >
-                  <span>TRY /LAVANILLA</span>
-                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+                  <span>SEE PRICING</span>
+                </a>
               </div>
             </div>
 
@@ -153,7 +143,7 @@ export default function LandingPage() {
               <div className="flex items-center gap-6 font-mono text-xs font-bold text-brand-text">
                 <span>0% FEE</span>
                 <span>·</span>
-                <span>NO BUYER LOGIN</span>
+                <span>NO CUSTOMER LOGIN</span>
                 <span>·</span>
                 <span>90s SETUP</span>
               </div>
@@ -165,18 +155,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Interactive Vertical Demo Switcher */}
+      {/* Interactive Business Showcase */}
       <section id="demo" className="py-16 sm:py-24 border-b border-brand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-12">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-vermilion">
-              02 / Polymorphic Storefronts
+              02 / Made for Your Business
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-brand-text mt-2">
-              One engine. Three vertical interfaces.
+              One simple link. Built for what you sell.
             </h2>
             <p className="text-sm sm:text-base text-brand-muted mt-3 leading-relaxed">
-              A home baker needs FSSAI dots and cake dates. A makeup artist needs time slots. Click any vertical to inspect the live mobile interface.
+              A home baker needs Veg/Non-Veg dots and cake dates. A makeup artist needs booking slots. See how your shop looks on your customer&apos;s phone.
             </p>
           </div>
 
@@ -184,15 +174,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Exposed Architectural Capabilities Grid */}
+      {/* Capabilities Grid */}
       <section className="py-14 sm:py-20 border-b border-brand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="max-w-xl mb-10">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-emerald">
-              03 / Engineered for Indian DMs
+              03 / Built for Indian Sellers
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-brand-text mt-2">
-              Zero friction from bio tap to WhatsApp.
+              From Instagram bio to WhatsApp order in seconds.
             </h2>
           </div>
 
@@ -204,18 +194,10 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-brand-text tracking-tight">
-                  Instagram In-App Browser Native
+                  Works Smoothly Inside Instagram
                 </h3>
                 <p className="text-sm text-brand-muted mt-2 leading-7 max-w-lg">
-                  90% of buyers tap your bio link inside Instagram. Dynamic{' '}
-                  <code className="font-mono text-brand-text bg-brand-surface px-1.5 py-0.5 rounded">
-                    100dvh
-                  </code>{' '}
-                  drawers and{' '}
-                  <code className="font-mono text-brand-text bg-brand-surface px-1.5 py-0.5 rounded">
-                    16px
-                  </code>{' '}
-                  inputs prevent iOS auto-zoom and clipped checkout buttons.
+                  Most buyers open your bio link right inside the Instagram app. Your VyapLink shop loads fast on every phone without asking customers to download an app or create an account.
                 </p>
               </div>
             </div>
@@ -227,10 +209,10 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-brand-text tracking-tight">
-                  Clean WhatsApp Receipts
+                  Easy WhatsApp Orders
                 </h3>
                 <p className="text-sm text-brand-muted mt-2 leading-7">
-                  Buyers land in your WhatsApp with item names, variants, quantities, delivery date, and exact ₹ total pre-filled.
+                  Customers send you a clean WhatsApp message with item names, sizes, delivery date, and exact ₹ total—no confusion.
                 </p>
               </div>
             </div>
@@ -242,10 +224,10 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-brand-text tracking-tight">
-                  300 DPI Counter QR
+                  Print-Ready Counter QR
                 </h3>
                 <p className="text-sm text-brand-muted mt-2 leading-7">
-                  Download a print-ready standee card for pop-ups, studio desks, and cake boxes in one click.
+                  Download a clean QR card for pop-up stalls, studio desks, and cake boxes in one click.
                 </p>
               </div>
             </div>
@@ -257,10 +239,10 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-brand-text tracking-tight">
-                  Passwordless Seller Auth
+                  1-Tap Login, No Passwords
                 </h3>
                 <p className="text-sm text-brand-muted mt-2 leading-7">
-                  6-digit Email OTP &amp; Google Sign-In so you can update prices or toggle stock from your phone in seconds.
+                  Sign in with a simple 6-digit email code or Google so you can update prices or mark items sold out right from your phone.
                 </p>
               </div>
             </div>
@@ -272,10 +254,10 @@ export default function LandingPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-brand-text tracking-tight">
-                  Direct Peer-to-Peer UPI
+                  Direct UPI Payments
                 </h3>
                 <p className="text-sm text-brand-muted mt-2 leading-7">
-                  Money settles directly into your bank account. VyapLink never sits between you and your cashflow.
+                  Money goes straight into your bank account via your UPI ID. VyapLink never holds your money or takes a cut.
                 </p>
               </div>
             </div>
@@ -288,13 +270,13 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-xl mx-auto mb-12">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-vermilion">
-              04 / Pricing
+              04 / Simple Pricing
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-brand-text mt-2">
-              Keep 100% of every order.
+              Keep 100% of every sale.
             </h2>
             <p className="text-sm sm:text-base text-brand-muted mt-3">
-              No GMV cuts. No per-order fees. Flat predictable SaaS pricing.
+              No commission. No hidden per-order charges. Start free and upgrade only when you need more.
             </p>
           </div>
 
@@ -317,7 +299,7 @@ export default function LandingPage() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-brand-muted mt-3 leading-relaxed">
-                  For home bakers and solo creators testing their first WhatsApp catalog.
+                  Great for home bakers and small sellers starting their first WhatsApp shop.
                 </p>
 
                 <ul className="mt-7 space-y-3 text-xs sm:text-sm text-brand-text">
@@ -327,11 +309,11 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
-                    <span>WhatsApp direct checkout</span>
+                    <span>Fast WhatsApp checkout</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
-                    <span>7-day storefront analytics</span>
+                    <span>7-day shop views &amp; order stats</span>
                   </li>
                   <li className="flex items-center gap-2.5 text-brand-muted">
                     <span className="w-4 text-center font-mono">·</span>
@@ -348,12 +330,12 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            {/* Merchant Pro Tier (Pitch Ink + Acid Lime Ledger Card) */}
+            {/* Merchant Pro Tier */}
             <div className="rounded-2xl border-2 border-brand-text bg-brand-text text-brand-bg p-7 sm:p-8 flex flex-col justify-between shadow-ledger-emerald">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs font-bold uppercase tracking-wider text-brand-lime">
-                    Merchant Pro
+                    Shop Pro
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-brand-lime text-brand-text">
                     14-Day Free Trial
@@ -370,31 +352,31 @@ export default function LandingPage() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-brand-surface/80 mt-3 leading-relaxed">
-                  For active Instagram brands processing daily orders and bookings.
+                  For growing Instagram shops taking orders and bookings every day.
                 </p>
 
                 <ul className="mt-7 space-y-3 text-xs sm:text-sm text-brand-bg">
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-lime shrink-0" aria-hidden="true" />
                     <span>
-                      <strong className="font-bold">Unlimited</strong> active products &amp; variants
+                      <strong className="font-bold">Unlimited</strong> active products &amp; options
                     </span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-lime shrink-0" aria-hidden="true" />
-                    <span>Removes VyapLink branding watermark</span>
+                    <span>Removes VyapLink branding footer</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-lime shrink-0" aria-hidden="true" />
-                    <span>300 DPI print-ready QR counter card</span>
+                    <span>Print-ready QR card for your counter</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-lime shrink-0" aria-hidden="true" />
-                    <span>Full lifetime views &amp; order analytics</span>
+                    <span>Full lifetime views &amp; order stats</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-lime shrink-0" aria-hidden="true" />
-                    <span>Direct UPI peer-to-peer display</span>
+                    <span>1-tap Direct UPI payment button</span>
                   </li>
                 </ul>
               </div>
@@ -411,7 +393,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer (Demo links removed — hyper-focused on brand & sign-up) */}
       <footer className="border-t border-brand-border py-10 pb-24 sm:pb-10 bg-brand-surface/50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-brand-muted">
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono">
@@ -435,14 +417,8 @@ export default function LandingPage() {
             >
               {VYAPLINK_BRAND.supportEmail}
             </a>
-            <Link href="/lavanilla" className="hover:text-brand-text transition-colors">
-              /lavanilla
-            </Link>
-            <Link href="/glowstudio" className="hover:text-brand-text transition-colors">
-              /glowstudio
-            </Link>
-            <Link href="/khushijain" className="hover:text-brand-text transition-colors">
-              /khushijain
+            <Link href="/login" className="text-brand-text hover:underline">
+              Create Your Shop
             </Link>
           </div>
         </div>

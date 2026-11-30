@@ -139,10 +139,10 @@ const VERTICALS: Record<VerticalKey, VerticalConfig> = {
       },
     ],
     capabilities: [
-      'Interactive size, shade & metal variant pills',
-      'Instant ₹ price update per selected variant',
-      'Structured WhatsApp receipt with SKU & address',
-      'Opens natively inside Instagram DM browser',
+      'Easy size, shade & metal options',
+      'Instant ₹ price update per choice',
+      'Clean WhatsApp order with full address',
+      'Opens smoothly inside Instagram app',
     ],
   },
 };
@@ -206,13 +206,13 @@ export function IphoneDemoSwitcher() {
         <div className="rounded-2xl border border-brand-border bg-brand-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-dashed border-brand-border">
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand-vermilion">
-              Adaptive Schema · {current.index}
+              Included for your shop · {current.index}
             </span>
             <Link
-              href={`/${current.slug}`}
+              href="/login"
               className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-brand-text hover:text-brand-emerald transition-colors"
             >
-              <span>Open /{current.slug}</span>
+              <span>Create Your Shop</span>
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -352,7 +352,7 @@ export function IphoneDemoSwitcher() {
                 {/* Bottom Sticky WhatsApp Checkout inside iPhone */}
                 <div className="pt-4 mt-4 border-t border-dashed border-brand-border space-y-2">
                   <Link
-                    href={`/${current.slug}`}
+                    href="/login"
                     className="w-full py-2.5 px-3 rounded-xl bg-brand-emerald hover:opacity-95 text-brand-card font-mono font-bold text-xs flex items-center justify-between border border-brand-text shadow-ledger-sm transition-opacity"
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -362,7 +362,7 @@ export function IphoneDemoSwitcher() {
                     <span className="font-price">{current.ctaPrice}</span>
                   </Link>
                   <p className="text-[10px] text-center text-brand-muted font-mono">
-                    Tap to open live /{current.slug} storefront
+                    Fast 1-tap checkout on WhatsApp
                   </p>
                 </div>
               </div>

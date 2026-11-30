@@ -6,6 +6,8 @@ import {
   sanitizeNextPath,
   VYAPLINK_PRO_UPGRADE,
   VYAPLINK_BRAND,
+  ONBOARDING_CATEGORIES,
+  STARTER_CATALOGS_BY_CATEGORY,
 } from '../lib/constants';
 import { getStorePlanStatus } from '../lib/store-utils';
 import { normalizeIndianPhone, buildWhatsAppDispatch } from '../lib/whatsapp';
@@ -105,4 +107,14 @@ test('Production contact and billing defaults match configured brand details', (
   assert.equal(VYAPLINK_BRAND.supportEmail, 'vyaplink@gmail.com');
   assert.equal(VYAPLINK_PRO_UPGRADE.whatsappNumber, '917858870287');
   assert.equal(VYAPLINK_PRO_UPGRADE.upiId, '909774794@ybl');
+});
+
+test('All 9 onboarding categories map to valid DB businessType and starter templates', () => {
+  assert.equal(ONBOARDING_CATEGORIES.length, 9);
+  const allowedTypes = new Set(['food', 'service', 'retail', 'general']);
+  for (const cat of ONBOARDING_CATEGORIES) {
+    assert.ok(allowedTypes.has(cat.businessType));
+    const items = STARTER_CATALOGS_BY_CATEGORY[cat.id];
+    assert.ok(Array.isArray(items) && items.length >= 2);
+  }
 });

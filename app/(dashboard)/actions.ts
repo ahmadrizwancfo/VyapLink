@@ -4,7 +4,12 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDashboardContext } from '@/lib/dashboard-auth';
-import { STARTER_CATALOGS, validateSlug } from '@/lib/constants';
+import {
+  OnboardingCategoryId,
+  STARTER_CATALOGS,
+  STARTER_CATALOGS_BY_CATEGORY,
+  validateSlug,
+} from '@/lib/constants';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import {
   BusinessType,
@@ -46,6 +51,7 @@ export interface CreateStoreInput {
   name: string;
   slug: string;
   businessType: BusinessType;
+  categoryTemplate?: OnboardingCategoryId;
   whatsappNumber: string;
   city: string;
   tagline?: string;
@@ -111,7 +117,10 @@ export async function createStoreAction(input: CreateStoreInput) {
 
   // Seed 3 editable starter items so the new storefront is immediately live & testable
   if (input.seedStarterItems !== false && store) {
-    const starterItems = STARTER_CATALOGS[input.businessType] || STARTER_CATALOGS.general;
+    const starterItems =
+      (input.categoryTemplate && STARTER_CATALOGS_BY_CATEGORY[input.categoryTemplate]) ||
+      STARTER_CATALOGS[input.businessType] ||
+      STARTER_CATALOGS.general;
     const rows = starterItems.map((item, idx) => ({
       store_id: store.id,
       name: item.name,

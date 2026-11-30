@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  BUSINESS_TYPE_OPTIONS,
+  ONBOARDING_CATEGORIES,
+  OnboardingCategoryId,
   formatSlugCandidate,
   validateSlug,
 } from '@/lib/constants';
@@ -40,7 +41,8 @@ export default function OnboardingPage() {
     message: string;
   } | null>(null);
 
-  // Step 2: Business Type, WhatsApp & City
+  // Step 2: Business Category, WhatsApp & City
+  const [selectedCategory, setSelectedCategory] = useState<OnboardingCategoryId>('food_beverages');
   const [businessType, setBusinessType] = useState<BusinessType>('food');
   const [accentColor, setAccentColor] = useState('#DC4405');
   const [whatsappNumber, setWhatsappNumber] = useState('');
@@ -130,6 +132,7 @@ export default function OnboardingPage() {
         name,
         slug,
         businessType,
+        categoryTemplate: selectedCategory,
         whatsappNumber,
         city,
         tagline,
@@ -317,29 +320,30 @@ export default function OnboardingPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5">
-                {BUSINESS_TYPE_OPTIONS.map((opt) => {
-                  const selected = businessType === opt.id;
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {ONBOARDING_CATEGORIES.map((opt) => {
+                  const selected = selectedCategory === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => {
-                        setBusinessType(opt.id);
+                        setSelectedCategory(opt.id);
+                        setBusinessType(opt.businessType);
                         setAccentColor(opt.accent);
                       }}
-                      className={`p-3.5 rounded-xl border text-left flex items-center gap-3.5 transition-all ${
+                      className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
                         selected
                           ? 'border-dash-primary bg-dash-primary/5 ring-2 ring-dash-primary/20'
                           : 'border-dash-border bg-white hover:border-slate-300'
                       }`}
                     >
-                      <span className="text-2xl shrink-0">{opt.emoji}</span>
+                      <span className="text-xl shrink-0">{opt.emoji}</span>
                       <div className="flex-1 min-w-0">
-                        <span className="block font-bold text-sm text-dash-text">
+                        <span className="block font-bold text-xs sm:text-sm text-dash-text truncate">
                           {opt.label}
                         </span>
-                        <span className="block text-xs text-dash-muted mt-0.5">
+                        <span className="block text-[11px] text-dash-muted mt-0.5 line-clamp-1">
                           {opt.subtitle}
                         </span>
                       </div>

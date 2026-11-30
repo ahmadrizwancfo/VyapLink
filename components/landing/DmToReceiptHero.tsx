@@ -141,7 +141,7 @@ export function DmToReceiptHero() {
         </div>
         <div className="text-center">
           <div className="font-mono text-[11px] font-bold text-brand-text">VYAPLINK</div>
-          <div className="font-mono text-[10px] text-brand-muted">AUTO-FORMAT</div>
+          <div className="font-mono text-[10px] text-brand-muted">INSTANT ORDER</div>
         </div>
         <ArrowRight className="w-4 h-4 text-brand-text hidden lg:block" aria-hidden="true" />
       </div>
@@ -189,11 +189,11 @@ export function DmToReceiptHero() {
             </div>
 
             <Link
-              href={`/${current.slug}`}
+              href="/login"
               className="px-4 py-2.5 rounded-xl bg-brand-emerald hover:opacity-95 text-brand-card font-mono text-xs font-bold inline-flex items-center gap-1.5 border border-brand-text shadow-ledger-sm transition-opacity min-h-[44px]"
             >
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Open /{current.slug}</span>
+              <span>Create Your Shop</span>
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>

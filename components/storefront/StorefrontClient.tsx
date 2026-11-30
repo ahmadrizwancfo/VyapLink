@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Store, Product, CartItem, ProductVariant } from '@/lib/types';
+import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { StoreHeader } from './StoreHeader';
 import { CategoryBar } from './CategoryBar';
 import { ProductCard } from './ProductCard';
 import { BagDrawer } from './BagDrawer';
-import { PauseCircle, Search, ShoppingBag, X } from 'lucide-react';
+import { MessageCircle, PauseCircle, Search, ShoppingBag, X } from 'lucide-react';
 
 interface StorefrontClientProps {
   store: Store;
@@ -270,6 +271,24 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
           </div>
         </div>
       )}
+
+      {/* Floating Seller WhatsApp Inquiry Button (bottom-left, avoids View Bag overlap) */}
+      <a
+        href={`https://api.whatsapp.com/send?phone=${normalizeIndianPhone(
+          store.whatsapp_number
+        )}&text=${encodeURIComponent(
+          `Hi ${store.name}, I have a quick question about your store...`
+        )}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Ask ${store.name} a question on WhatsApp`}
+        className={`fixed left-4 z-30 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-whatsapp hover:bg-whatsapp-hover text-white font-bold text-xs shadow-store-float transition-all active:scale-95 ${
+          totalCartCount > 0 ? 'bottom-20' : 'bottom-5'
+        }`}
+      >
+        <MessageCircle className="w-4 h-4 fill-white text-white" aria-hidden="true" />
+        <span>Ask on WhatsApp</span>
+      </a>
 
       {/* Slide-Over Bag & Booking Drawer */}
       <BagDrawer
