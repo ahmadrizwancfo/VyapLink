@@ -133,7 +133,7 @@ export default function LandingPage() {
                   ))}
                 </div>
                 <p className="text-sm text-brand-muted font-medium">
-                  Join 50+ early bakers, studios, and creators.
+                  Join 10+ early bakers, studios, and creators.
                 </p>
               </div>
 
@@ -168,6 +168,31 @@ export default function LandingPage() {
           </div>
 
           <IphoneDemoSwitcher />
+
+          {/* 3-Step How It Works Strip */}
+          <div className="mt-14 pt-10 border-t border-brand-border grid md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <span className="font-mono text-xs font-bold text-brand-vermilion">01</span>
+              <h3 className="text-base font-bold text-brand-text">Add what you sell</h3>
+              <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
+                Pick your business category and get 3 ready-to-edit sample items—or add your own photos and prices from your phone.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="font-mono text-xs font-bold text-brand-vermilion">02</span>
+              <h3 className="text-base font-bold text-brand-text">Your store is ready</h3>
+              <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
+                Product options, delivery dates, and direct UPI are built in. Customers send clean orders to your WhatsApp, and money goes straight to your bank.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="font-mono text-xs font-bold text-brand-vermilion">03</span>
+              <h3 className="text-base font-bold text-brand-text">Share one link</h3>
+              <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
+                Put your link in your Instagram bio, share it on WhatsApp, or print your counter QR card. Zero app downloads for buyers.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -263,7 +288,7 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-14 sm:py-20">
+      <section id="pricing" className="py-14 sm:py-20 border-b border-brand-border">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-xl mx-auto mb-12">
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-vermilion">
@@ -383,6 +408,47 @@ export default function LandingPage() {
                 className="mt-8 w-full py-3 rounded-xl bg-brand-lime hover:opacity-95 text-brand-text font-mono font-bold text-xs sm:text-sm text-center transition-opacity min-h-[44px] flex items-center justify-center gap-2"
               >
                 <span>START 14-DAY FREE TRIAL</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Founder Note + Closing CTA Banner */}
+      <section className="py-14 sm:py-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
+          {/* Founder Note */}
+          <div className="rounded-2xl border-2 border-brand-text bg-brand-card p-6 sm:p-8 shadow-ledger-sm space-y-4">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-emerald">
+              Why We Built VyapLink
+            </span>
+            <p className="text-base sm:text-lg font-medium text-brand-text leading-relaxed">
+              &ldquo;Most small businesses still take orders in DMs and over phone calls, because a
+              website costs thousands and big platforms take a cut of every sale. We built VyapLink
+              so getting your online store live takes 90 seconds, and every rupee you earn stays
+              with you.&rdquo;
+            </p>
+            <p className="font-mono text-xs text-brand-muted">
+              — Team VyapLink · Built for Indian independent sellers
+            </p>
+          </div>
+
+          {/* Closing Dark Banner */}
+          <div className="rounded-2xl border-2 border-brand-text bg-brand-text text-brand-bg p-8 sm:p-12 text-center space-y-5 shadow-ledger-emerald">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+              Your business deserves to be{' '}
+              <span className="text-brand-lime">online.</span>
+            </h2>
+            <p className="text-sm sm:text-base text-brand-surface/80 max-w-xl mx-auto">
+              Open your online store free today. No card needed, and 0% commission on every sale.
+            </p>
+            <div className="pt-1">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-brand-lime hover:opacity-95 text-brand-text font-mono font-bold text-xs sm:text-sm transition-opacity min-h-[48px]"
+              >
+                <span>OPEN YOUR FREE STORE</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
