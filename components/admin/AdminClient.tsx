@@ -83,7 +83,7 @@ export function AdminClient({ initialStores }: AdminClientProps) {
     typeof window !== 'undefined' ? window.location.origin : 'https://vyaplink.in';
 
   const buildOutreachDm = (storeName: string, storeSlug: string, rawToken: string) => {
-    return `Hey ${storeName} team! 👋 Loved your page on Instagram.\n\nWe pre-built a free, zero-commission WhatsApp shop for you so customers can browse prices and send structured orders directly to your WhatsApp:\n\n🛍️ Preview your shop: ${origin}/${storeSlug}\n🔑 Claim ownership (starts 14-day Pro trial): ${origin}/claim/${rawToken}\n\nTakes 20 seconds to claim — zero fees, zero buyer logins!`;
+    return `Hey ${storeName} team! 👋 Loved your page on Instagram.\n\nWe pre-built a free, zero-commission online store for you so customers can browse prices and send structured orders directly to your WhatsApp:\n\n🛍️ Preview your shop: ${origin}/${storeSlug}\n🔑 Claim ownership (starts 14-day Pro trial): ${origin}/claim/${rawToken}\n\nTakes 20 seconds to claim — zero fees, zero buyer logins!`;
   };
 
   const handleCopyDm = async () => {

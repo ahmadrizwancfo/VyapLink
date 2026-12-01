@@ -87,19 +87,20 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <h1 className="font-display text-[clamp(2.5rem,7.2vw,5.25rem)] font-bold tracking-[-0.04em] leading-[0.95] text-brand-text uppercase max-w-5xl">
-              Stop replying{' '}
-              <span className="text-brand-vermilion">&ldquo;price please?&rdquo;</span>{' '}
-              50 times a day.
+            <h1 className="font-display text-[clamp(2.75rem,8vw,5.75rem)] font-bold tracking-[-0.04em] leading-[0.94] text-brand-text uppercase max-w-5xl">
+              One link. One shop.{' '}
+              <span className="text-brand-vermilion">Zero commission.</span>
             </h1>
 
             <div className="grid md:grid-cols-12 gap-6 items-end">
-              <p className="md:col-span-7 text-base sm:text-xl text-brand-muted leading-relaxed max-w-2xl">
-                <strong className="text-brand-text font-semibold">
-                  One link. One shop. Zero commission.
-                </strong>{' '}
-                Turn your Instagram bio into an easy WhatsApp shop in 90 seconds.
-              </p>
+              <div className="md:col-span-7 space-y-2 max-w-2xl">
+                <p className="text-lg sm:text-2xl font-bold text-brand-text tracking-tight">
+                  Stop replying &ldquo;price please?&rdquo; 50 times a day.
+                </p>
+                <p className="text-base sm:text-lg text-brand-muted leading-relaxed">
+                  Turn your Instagram bio into a fast online shop in 90 seconds. Customers browse your catalog and send orders straight to your WhatsApp.
+                </p>
+              </div>
 
               <div className="md:col-span-5 flex flex-col sm:flex-row md:justify-end gap-3">
                 <Link
@@ -295,7 +296,7 @@ export default function LandingPage() {
                 </div>
 
                 <p className="text-xs sm:text-sm text-brand-muted mt-3 leading-relaxed">
-                  Great for home bakers and small sellers starting their first WhatsApp shop.
+                  Great for home bakers and small sellers starting their first online shop.
                 </p>
 
                 <ul className="mt-7 space-y-3 text-xs sm:text-sm text-brand-text">
@@ -413,6 +414,12 @@ export default function LandingPage() {
             >
               {VYAPLINK_BRAND.supportEmail}
             </a>
+            <Link href="/privacy" className="hover:text-brand-text transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-brand-text transition-colors">
+              Terms
+            </Link>
             <Link href="/login" className="text-brand-text hover:underline">
               Create Your Shop
             </Link>

@@ -301,6 +301,9 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     : null;
 
   const cleanUpi = input.paymentSettings?.upi_id?.trim() || null;
+  if (input.paymentSettings?.mode === 'upi' && (!cleanUpi || !cleanUpi.includes('@'))) {
+    return { error: 'Please enter a valid UPI ID (e.g. yourname@okaxis or 9876543210@ybl).' };
+  }
   const nextPaymentSettings: PaymentSettings = input.paymentSettings
     ? {
         ...store.payment_settings,

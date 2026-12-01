@@ -10,10 +10,36 @@ export const viewport: Viewport = {
   themeColor: '#F4EFE0',
 };
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.vyaplink.in';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: 'VyapLink — One link. One shop. Zero commission.',
   description:
-    'Turn your Instagram bio into a 1-tap WhatsApp storefront in 90 seconds. Built for Indian bakeries, salons, and boutiques. 0% commission.',
+    'Turn your Instagram bio into a fast online store in 90 seconds. Easy WhatsApp orders for Indian bakeries, salons, and boutiques. 0% commission.',
+  openGraph: {
+    title: 'VyapLink — One link. One shop. Zero commission.',
+    description:
+      'Turn your Instagram bio into a fast online store in 90 seconds. Easy WhatsApp orders, zero commission.',
+    url: appUrl,
+    siteName: 'VyapLink',
+    images: [
+      {
+        url: '/og-banner.png',
+        width: 1200,
+        height: 630,
+        alt: 'VyapLink — One link. One shop. Zero commission.',
+      },
+    ],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'VyapLink — One link. One shop. Zero commission.',
+    description:
+      'Turn your Instagram bio into a fast online store in 90 seconds. Easy WhatsApp orders, zero commission.',
+    images: ['/og-banner.png'],
+  },
 };
 
 export default function RootLayout({
