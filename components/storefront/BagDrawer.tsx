@@ -1,11 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { Store, CartItem } from '@/lib/types';
+import { Store, CartItem, StoreCoupon } from '@/lib/types';
 import { buildWhatsAppDispatch, CheckoutDetails } from '@/lib/whatsapp';
 import { copyTextSafe } from '@/lib/clipboard';
-import { getStorePlanStatus } from '@/lib/store-utils';
-import { MessageCircle, Copy, Check, Trash2, Calendar, Clock, MapPin, Smartphone } from 'lucide-react';
+import { calculateCouponDiscount, getStorePlanStatus } from '@/lib/store-utils';
+import {
+  MessageCircle,
+  Copy,
+  Check,
+  Trash2,
+  Calendar,
+  Clock,
+  MapPin,
+  Smartphone,
+  Tag,
+  X,
+} from 'lucide-react';
 
 interface BagDrawerProps {
   isOpen: boolean;
@@ -46,10 +57,16 @@ export function BagDrawer({
   const [copied, setCopied] = useState(false);
   const [upiCopied, setUpiCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<StoreCoupon | null>(null);
+  const [couponError, setCouponError] = useState('');
 
   if (!isOpen) return null;
 
-  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const activeCoupons = (store.coupons || []).filter((c) => c.is_active);
+  const subtotalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discountAmount = calculateCouponDiscount(subtotalAmount, appliedCoupon);
+  const totalAmount = Math.max(0, subtotalAmount - discountAmount);
   const totalDuration = items.reduce((sum, item) => sum + (item.durationMins || 0) * item.quantity, 0);
   const isPaused = Boolean(store.service_config?.is_paused);
   const upiId = store.payment_settings?.mode === 'upi' ? store.payment_settings.upi_id?.trim() : null;
@@ -58,6 +75,27 @@ export function BagDrawer({
         2
       )}&cu=INR&tn=${encodeURIComponent(`Order from ${store.name}`)}`
     : null;
+
+  const handleApplyCoupon = () => {
+    const normalized = couponInput.trim().toUpperCase();
+    if (!normalized) {
+      setCouponError('Enter a coupon code');
+      return;
+    }
+    const found = activeCoupons.find((c) => c.code.toUpperCase() === normalized);
+    if (!found) {
+      setCouponError('Invalid or expired coupon code');
+      return;
+    }
+    setAppliedCoupon(found);
+    setCouponError('');
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+  };
 
   const handleCopyUpi = async () => {
     if (!upiId) return;
@@ -96,6 +134,8 @@ export function BagDrawer({
       timeSlot,
       address: address.trim(),
       customerNote: customerNote.trim(),
+      couponCode: appliedCoupon?.code,
+      discountAmount: discountAmount > 0 ? discountAmount : undefined,
     };
 
     const dispatch = buildWhatsAppDispatch(store, items, details);
@@ -138,6 +178,8 @@ export function BagDrawer({
       timeSlot,
       address: address.trim(),
       customerNote: customerNote.trim(),
+      couponCode: appliedCoupon?.code,
+      discountAmount: discountAmount > 0 ? discountAmount : undefined,
     };
 
     const dispatch = buildWhatsAppDispatch(store, items, details);
@@ -406,6 +448,54 @@ export function BagDrawer({
                 />
               </div>
 
+              {/* Apply Coupon */}
+              {activeCoupons.length > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                      <div className="flex items-center gap-1.5">
+                        <Tag className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                        <span>
+                          {appliedCoupon.code} applied (-₹{discountAmount.toLocaleString('en-IN')})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        aria-label="Remove coupon"
+                        className="p-1 rounded-full hover:bg-emerald-100 text-emerald-800"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Apply Coupon (e.g. WELCOME10)"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          if (couponError) setCouponError('');
+                        }}
+                        className="flex-1 px-3 py-2 bg-store-bg border border-store-border rounded-xl text-store-text uppercase font-semibold placeholder:normal-case placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                        style={{ fontSize: '16px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCoupon}
+                        className="px-4 py-2 rounded-xl bg-store-text text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shrink-0"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  )}
+                  {couponError && (
+                    <p className="text-[11px] font-semibold text-red-600">{couponError}</p>
+                  )}
+                </div>
+              )}
+
               {/* Error banner */}
               {errorMsg && (
                 <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-700">
@@ -414,11 +504,25 @@ export function BagDrawer({
               )}
 
               {/* Price Breakdown */}
-              <div className="pt-2 border-t border-store-border flex items-baseline justify-between">
-                <span className="font-bold text-sm text-store-muted">Total Payable:</span>
-                <span className="font-price font-bold text-xl text-store-text">
-                  ₹{Number(totalAmount).toLocaleString('en-IN')}
-                </span>
+              <div className="pt-2 border-t border-store-border space-y-1">
+                {discountAmount > 0 && (
+                  <>
+                    <div className="flex items-center justify-between text-xs text-store-muted font-semibold">
+                      <span>Subtotal</span>
+                      <span className="font-price">₹{subtotalAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-emerald-700 font-bold">
+                      <span>Coupon ({appliedCoupon?.code})</span>
+                      <span className="font-price">-₹{discountAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex items-baseline justify-between">
+                  <span className="font-bold text-sm text-store-muted">Total Payable:</span>
+                  <span className="font-price font-bold text-xl text-store-text">
+                    ₹{Number(totalAmount).toLocaleString('en-IN')}
+                  </span>
+                </div>
               </div>
 
               {/* Direct UPI Payment Option (0% Commission) */}

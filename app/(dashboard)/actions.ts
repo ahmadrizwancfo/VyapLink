@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDashboardContext } from '@/lib/dashboard-auth';
+import { getStorePlanStatus } from '@/lib/store-utils';
 import {
   OnboardingCategoryId,
   STARTER_CATALOGS,
@@ -17,6 +18,7 @@ import {
   PaymentSettings,
   ProductVariant,
   ServiceConfig,
+  StoreCoupon,
 } from '@/lib/types';
 
 export async function checkSlugAvailabilityAction(rawSlug: string): Promise<{
@@ -153,6 +155,8 @@ export interface UpsertProductInput {
   dietaryType?: DietaryType;
   variants?: ProductVariant[];
   durationMins?: number | null;
+  urgencyTag?: string | null;
+  upsellProductIds?: string[];
   isAvailable: boolean;
 }
 
@@ -171,6 +175,32 @@ export async function upsertProductAction(input: UpsertProductInput) {
   }
 
   const supabase = await createClient();
+  const planStatus = getStorePlanStatus(store);
+
+  // Enforce 20-product Free Tier limit before inserting or activating
+  if (!planStatus.isProActive && input.isAvailable) {
+    let countQuery = supabase
+      .from('products')
+      .select('*', { count: 'exact', head: true })
+      .eq('store_id', store.id)
+      .eq('is_available', true);
+    if (input.id) {
+      countQuery = countQuery.neq('id', input.id);
+    }
+    const { count } = await countQuery;
+    if ((count || 0) >= 20) {
+      return {
+        error:
+          'Free plan limit reached (20 active products max). Upgrade to Shop Pro (₹199/mo) for unlimited products.',
+        code: 'FREE_LIMIT_REACHED',
+      };
+    }
+  }
+
+  const cleanUpsells = (input.upsellProductIds || [])
+    .filter((id) => id && id !== input.id)
+    .slice(0, 2);
+
   const payload = {
     store_id: store.id,
     name: input.name.trim(),
@@ -184,6 +214,8 @@ export async function upsertProductAction(input: UpsertProductInput) {
     variants: input.variants || [],
     duration_mins:
       store.business_type === 'service' && input.durationMins ? Number(input.durationMins) : null,
+    urgency_tag: input.urgencyTag?.trim() || null,
+    upsell_product_ids: cleanUpsells,
     is_available: input.isAvailable,
   };
 
@@ -203,7 +235,7 @@ export async function upsertProductAction(input: UpsertProductInput) {
     if (error.message?.includes('Free plan limit reached')) {
       return {
         error:
-          'Free plan limit reached (5 active items max). Pause an active item or upgrade to Pro for unlimited items.',
+          'Free plan limit reached (20 active items max). Pause an active item or upgrade to Pro for unlimited items.',
         code: 'FREE_LIMIT_REACHED',
       };
     }
@@ -212,8 +244,103 @@ export async function upsertProductAction(input: UpsertProductInput) {
 
   revalidateTag(`store-${store.slug}`);
   revalidatePath('/dashboard/products');
+  revalidatePath('/dashboard/fast-edit');
   revalidatePath('/dashboard');
   return { product: data };
+}
+
+export interface FastEditRowInput {
+  id?: string;
+  name: string;
+  price: number;
+  category: string;
+  imageUrl?: string | null;
+  isAvailable: boolean;
+}
+
+export async function bulkSaveFastEditAction(rows: FastEditRowInput[]) {
+  const { user, store } = await getDashboardContext();
+  if (!user || !store) {
+    return { error: 'Unauthorized', code: 'UNAUTHORIZED' };
+  }
+
+  const validRows = rows.filter((r) => r.name.trim() && !Number.isNaN(Number(r.price)) && Number(r.price) >= 0);
+  if (validRows.length === 0) {
+    return { error: 'Add at least one valid item with a name and price.' };
+  }
+
+  const planStatus = getStorePlanStatus(store);
+  const activeIncomingCount = validRows.filter((r) => r.isAvailable).length;
+  if (!planStatus.isProActive && activeIncomingCount > 20) {
+    return {
+      error: `Free plan allows up to 20 active products (you have ${activeIncomingCount} active). Upgrade to Shop Pro (₹199/mo) for unlimited products.`,
+      code: 'FREE_LIMIT_REACHED',
+    };
+  }
+
+  const supabase = await createClient();
+  const toUpdate = validRows.filter((r) => Boolean(r.id));
+  const toInsert = validRows.filter((r) => !r.id);
+
+  // Update existing products in parallel
+  if (toUpdate.length > 0) {
+    const updateResults = await Promise.all(
+      toUpdate.map((r) =>
+        supabase
+          .from('products')
+          .update({
+            name: r.name.trim(),
+            price: Number(r.price),
+            category: r.category.trim() || 'General',
+            image_url: r.imageUrl ?? null,
+            is_available: r.isAvailable,
+          })
+          .eq('id', r.id!)
+          .eq('store_id', store.id)
+      )
+    );
+    const failed = updateResults.find((res) => res.error);
+    if (failed?.error) {
+      if (failed.error.message?.includes('Free plan limit reached')) {
+        return { error: failed.error.message, code: 'FREE_LIMIT_REACHED' };
+      }
+      return { error: failed.error.message || 'Failed updating one or more items.' };
+    }
+  }
+
+  // Insert newly added rows
+  if (toInsert.length > 0) {
+    const { error: insertErr } = await supabase.from('products').insert(
+      toInsert.map((r) => ({
+        store_id: store.id,
+        name: r.name.trim(),
+        price: Number(r.price),
+        category: r.category.trim() || 'General',
+        image_url: r.imageUrl ?? null,
+        dietary_type: store.business_type === 'food' ? 'veg' : null,
+        is_available: r.isAvailable,
+      }))
+    );
+    if (insertErr) {
+      if (insertErr.message?.includes('Free plan limit reached')) {
+        return { error: insertErr.message, code: 'FREE_LIMIT_REACHED' };
+      }
+      return { error: insertErr.message || 'Failed creating new items.' };
+    }
+  }
+
+  const { data: freshProducts } = await supabase
+    .from('products')
+    .select('*')
+    .eq('store_id', store.id)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+
+  revalidateTag(`store-${store.slug}`);
+  revalidatePath('/dashboard/products');
+  revalidatePath('/dashboard/fast-edit');
+  revalidatePath('/dashboard');
+  return { products: freshProducts || [] };
 }
 
 export async function toggleProductAvailabilityAction(productId: string, isAvailable: boolean) {
@@ -279,6 +406,7 @@ export interface UpdateStoreSettingsInput {
   accentColor: string;
   serviceConfig?: ServiceConfig;
   paymentSettings?: PaymentSettings;
+  coupons?: StoreCoupon[];
 }
 
 export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput) {
@@ -312,6 +440,17 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       }
     : store.payment_settings;
 
+  const cleanCoupons = input.coupons
+    ? input.coupons
+        .map((c) => ({
+          code: c.code.trim().toUpperCase().replace(/\s+/g, ''),
+          type: c.type === 'percent' ? ('percent' as const) : ('flat' as const),
+          value: Math.max(0, Number(c.value) || 0),
+          is_active: Boolean(c.is_active),
+        }))
+        .filter((c) => c.code.length >= 2 && c.value > 0)
+    : store.coupons || [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('stores')
@@ -325,6 +464,7 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       accent_color: input.accentColor || store.accent_color,
       service_config: input.serviceConfig || store.service_config,
       payment_settings: nextPaymentSettings,
+      coupons: cleanCoupons,
     })
     .eq('id', store.id)
     .eq('owner_id', user.id)

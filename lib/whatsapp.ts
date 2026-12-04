@@ -27,6 +27,8 @@ export interface CheckoutDetails {
   address?: string;
   landmark?: string;
   customerNote?: string;
+  couponCode?: string;
+  discountAmount?: number;
 }
 
 export function formatOrderReceipt(
@@ -35,8 +37,14 @@ export function formatOrderReceipt(
   details: CheckoutDetails,
   orderRef: string
 ): string {
-  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discount = Math.min(subtotal, Math.max(0, details.discountAmount || 0));
+  const totalAmount = Math.max(0, subtotal - discount);
   const formattedTotal = Number(totalAmount).toLocaleString('en-IN');
+  const discountLine =
+    discount > 0 && details.couponCode
+      ? `\n🏷️ *COUPON (${details.couponCode}):* -₹${Number(discount).toLocaleString('en-IN')}`
+      : '';
   const type = store.business_type;
 
   if (type === 'food') {
@@ -58,7 +66,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━${discountLine}
 💰 *TOTAL ESTIMATE:* ₹${formattedTotal}
 
 🗓️ *DELIVERY DETAILS:*
@@ -99,7 +107,7 @@ Client: ${details.customerName} (${details.customerPhone})
 
 💅 *REQUESTED SERVICES:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━${discountLine}
 ${totalDuration > 0 ? `⏱️ *TOTAL ESTIMATED DURATION:* ${totalDuration} mins\n` : ''}💰 *TOTAL VALUE:* ₹${formattedTotal}
 
 🗓️ *PREFERRED TIMING:*
@@ -130,7 +138,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━${discountLine}
 💰 *TOTAL AMOUNT:* ₹${formattedTotal}
 
 📍 *SHIPPING DETAILS:*
@@ -159,7 +167,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━${discountLine}
 💰 *TOTAL AMOUNT:* ₹${formattedTotal}
 
 📍 *DETAILS:*
@@ -185,7 +193,9 @@ export function buildWhatsAppDispatch(
   const normalizedPhone = normalizeIndianPhone(store.whatsapp_number);
   const orderRef = generateOrderRef();
   const fullReceiptText = formatOrderReceipt(store, items, details, orderRef);
-  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discount = Math.min(subtotal, Math.max(0, details.discountAmount || 0));
+  const totalAmount = Math.max(0, subtotal - discount);
 
   const encodedFull = encodeURIComponent(fullReceiptText);
   const isTooLong = encodedFull.length > 1800;

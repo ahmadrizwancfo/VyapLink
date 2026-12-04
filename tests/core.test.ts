@@ -9,8 +9,8 @@ import {
   ONBOARDING_CATEGORIES,
   STARTER_CATALOGS_BY_CATEGORY,
 } from '../lib/constants';
-import { getStorePlanStatus } from '../lib/store-utils';
-import { normalizeIndianPhone, buildWhatsAppDispatch } from '../lib/whatsapp';
+import { getStorePlanStatus, calculateCouponDiscount } from '../lib/store-utils';
+import { normalizeIndianPhone, buildWhatsAppDispatch, formatOrderReceipt } from '../lib/whatsapp';
 import { Store, CartItem } from '../lib/types';
 
 test('normalizeIndianPhone handles 10-digit, +91, and 91 formats', () => {
@@ -86,7 +86,7 @@ test('getStorePlanStatus computes pro, active trial, and expired free limits acc
   });
   assert.equal(expiredTrial.isProActive, false);
   assert.equal(expiredTrial.effectivePlan, 'free');
-  assert.equal(expiredTrial.maxActiveProducts, 5);
+  assert.equal(expiredTrial.maxActiveProducts, 20);
 });
 
 test('validateSlug, formatSlugCandidate, and sanitizeNextPath reject unsafe inputs', () => {
@@ -117,4 +117,89 @@ test('All 9 onboarding categories map to valid DB businessType and starter templ
     const items = STARTER_CATALOGS_BY_CATEGORY[cat.id];
     assert.ok(Array.isArray(items) && items.length >= 2);
   }
+});
+
+test('calculateCouponDiscount and formatOrderReceipt apply flat and percent discounts cleanly', () => {
+  assert.equal(
+    calculateCouponDiscount(500, {
+      code: 'DIWALI50',
+      type: 'flat',
+      value: 50,
+      is_active: true,
+    }),
+    50
+  );
+  assert.equal(
+    calculateCouponDiscount(500, {
+      code: 'WELCOME10',
+      type: 'percent',
+      value: 10,
+      is_active: true,
+    }),
+    50
+  );
+  assert.equal(
+    calculateCouponDiscount(40, {
+      code: 'BIG100',
+      type: 'flat',
+      value: 100,
+      is_active: true,
+    }),
+    40
+  );
+  assert.equal(
+    calculateCouponDiscount(500, {
+      code: 'PAUSED',
+      type: 'flat',
+      value: 50,
+      is_active: false,
+    }),
+    0
+  );
+
+  const store: Store = {
+    id: '22222222-2222-2222-2222-222222222222',
+    owner_id: null,
+    slug: 'test-bakery',
+    name: 'Test Bakery',
+    tagline: null,
+    city: 'Mumbai',
+    business_type: 'food',
+    whatsapp_number: '917858870287',
+    instagram_handle: null,
+    logo_url: null,
+    accent_color: '#DC4405',
+    service_config: { slots: ['morning'], modes: ['studio'] },
+    payment_settings: { mode: 'none', upi_id: null, razorpay_key_id: null, cashfree_app_id: null },
+    plan: 'pro',
+    trial_ends_at: new Date(Date.now() + 86400000).toISOString(),
+    is_claimed: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  const receipt = formatOrderReceipt(
+    store,
+    [
+      {
+        productId: 'p1',
+        productName: 'Chocolate Cake',
+        price: 500,
+        quantity: 1,
+      },
+    ],
+    {
+      customerName: 'Riya',
+      customerPhone: '9876543210',
+      fulfillmentType: 'pickup',
+      date: '2026-12-10',
+      couponCode: 'DIWALI50',
+      discountAmount: 50,
+    },
+    'VL-TEST1'
+  );
+
+  assert.ok(receipt.includes('DIWALI50'));
+  assert.ok(receipt.includes('-₹50'));
+  assert.ok(receipt.includes('₹450'));
 });

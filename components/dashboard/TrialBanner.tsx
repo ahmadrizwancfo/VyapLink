@@ -70,7 +70,7 @@ export function TrialBanner({ store, onUpgradeClick }: TrialBannerProps) {
           <span>Free Plan Active</span>
         </div>
         <p className="text-xs sm:text-sm font-bold">
-          5 active product limit • Upgrade to unlock all items
+          20 active product limit • Upgrade to unlock all items
         </p>
       </div>
 

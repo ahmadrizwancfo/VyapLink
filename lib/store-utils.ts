@@ -1,4 +1,4 @@
-import { Store } from './types';
+import { Store, StoreCoupon } from './types';
 
 export interface StorePlanStatus {
   effectivePlan: 'pro' | 'trial' | 'free';
@@ -43,8 +43,22 @@ export function getStorePlanStatus(store: Pick<Store, 'plan' | 'trial_ends_at'>)
     isTrialActive: false,
     isTrialExpired: store.plan === 'trial' && trialEndsMs <= now,
     daysLeft: 0,
-    maxActiveProducts: 5,
+    maxActiveProducts: 20,
   };
+}
+
+export function calculateCouponDiscount(
+  subtotal: number,
+  coupon: StoreCoupon | null | undefined
+): number {
+  if (!coupon || !coupon.is_active || subtotal <= 0 || coupon.value <= 0) {
+    return 0;
+  }
+  if (coupon.type === 'percent') {
+    const pct = Math.min(100, coupon.value);
+    return Math.min(subtotal, Math.round((subtotal * pct) / 100));
+  }
+  return Math.min(subtotal, Math.round(coupon.value));
 }
 
 export function isSupabaseConfigured(): boolean {

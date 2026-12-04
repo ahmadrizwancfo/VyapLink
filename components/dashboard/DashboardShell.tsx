@@ -14,6 +14,7 @@ import {
   Package,
   QrCode,
   Settings,
+  Zap,
 } from 'lucide-react';
 
 interface DashboardShellProps {
@@ -24,6 +25,7 @@ interface DashboardShellProps {
 const NAV_ITEMS = [
   { label: 'Overview', href: '/dashboard', icon: BarChart3 },
   { label: 'Products', href: '/dashboard/products', icon: Package },
+  { label: 'Fast Edit', href: '/dashboard/fast-edit', icon: Zap },
   { label: 'QR & Share', href: '/dashboard/qr', icon: QrCode },
   { label: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];

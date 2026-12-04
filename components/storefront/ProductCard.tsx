@@ -4,13 +4,14 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Product, BusinessType, ProductVariant, CartItem } from '@/lib/types';
 import { FssaiBadge } from './FssaiBadge';
-import { Plus, Minus, Clock } from 'lucide-react';
+import { Plus, Minus, Clock, Flame, Check } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
   businessType: BusinessType;
   accentColor: string;
   cartItems?: CartItem[];
+  allProducts?: Product[];
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
   onUpdateQuantity?: (productId: string, variantLabel: string | undefined, delta: number) => void;
 }
@@ -20,6 +21,7 @@ export function ProductCard({
   businessType,
   accentColor,
   cartItems = [],
+  allProducts = [],
   onAddToCart,
   onUpdateQuantity,
 }: ProductCardProps) {
@@ -44,16 +46,28 @@ export function ProductCard({
   const isService = businessType === 'service';
   const isFood = businessType === 'food';
 
+  const upsellItems = (product.upsell_product_ids || [])
+    .map((id) => allProducts.find((p) => p.id === id && p.is_available && p.id !== product.id))
+    .filter((p): p is Product => Boolean(p))
+    .slice(0, 2);
+
   return (
-    <div className="group relative flex gap-3.5 p-3.5 bg-store-surface rounded-mobile-card border border-store-border shadow-store-card transition-all">
-      {/* Product Information */}
-      <div className="flex-1 flex flex-col justify-between min-w-0">
-        <div>
-          {/* Metadata badges */}
-          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            {isFood && product.dietary_type && (
-              <FssaiBadge isVeg={product.dietary_type === 'veg'} />
-            )}
+    <div className="group relative bg-store-surface rounded-mobile-card border border-store-border shadow-store-card overflow-hidden transition-all">
+      <div className="flex gap-3.5 p-3.5">
+        {/* Product Information */}
+        <div className="flex-1 flex flex-col justify-between min-w-0">
+          <div>
+            {/* Metadata badges */}
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              {isFood && product.dietary_type && (
+                <FssaiBadge isVeg={product.dietary_type === 'veg'} />
+              )}
+              {product.urgency_tag && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                  <Flame className="w-2.5 h-2.5 fill-orange-500 text-orange-600" aria-hidden="true" />
+                  {product.urgency_tag}
+                </span>
+              )}
             {isService && product.duration_mins && (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-store-muted bg-store-surface-warm px-2 py-0.5 rounded-md">
                 <Clock className="w-3 h-3" />
@@ -160,6 +174,50 @@ export function ProductCard({
             sizes="96px"
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
+        </div>
+      )}
+      </div>
+
+      {/* Frequently Bought Together Upsells */}
+      {upsellItems.length > 0 && (
+        <div className="px-3.5 py-2.5 bg-store-surface-warm/70 border-t border-store-border/70 space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-store-muted">
+            Frequently Bought Together
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {upsellItems.map((upsell) => {
+              const upsellVariant = upsell.variants?.[0];
+              const upsellPrice = upsellVariant ? upsellVariant.price : upsell.price;
+              const inBag = cartItems.some((item) => item.productId === upsell.id);
+              return (
+                <button
+                  key={upsell.id}
+                  type="button"
+                  onClick={() => onAddToCart(upsell, upsellVariant)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-store-border text-[11px] font-semibold text-store-text hover:border-store-accent active:scale-95 transition-all"
+                >
+                  <span className="truncate max-w-[140px]">{upsell.name}</span>
+                  <span className="font-price font-bold text-store-muted">₹{upsellPrice}</span>
+                  <span
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold text-white"
+                    style={{ backgroundColor: accentColor }}
+                  >
+                    {inBag ? (
+                      <>
+                        <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                        Added
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-2.5 h-2.5" aria-hidden="true" />
+                        Add
+                      </>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

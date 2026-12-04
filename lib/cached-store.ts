@@ -26,10 +26,10 @@ export const getCachedStore = (slug: string) =>
               .order('sort_order', { ascending: true })
               .order('created_at', { ascending: true });
 
-            // Deterministic 5-item cap if on Free plan or expired trial
+            // Deterministic 20-item cap if on Free plan or expired trial
             const { isProActive } = getStorePlanStatus(store as Store);
             if (!isProActive) {
-              query = query.limit(5);
+              query = query.limit(20);
             }
 
             const { data: products } = await query;

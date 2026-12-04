@@ -49,6 +49,8 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [compressedFile, setCompressedFile] = useState<CompressedImageResult | null>(null);
   const [isAvailable, setIsAvailable] = useState(true);
+  const [urgencyTag, setUrgencyTag] = useState('');
+  const [upsellProductIds, setUpsellProductIds] = useState<string[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -73,6 +75,8 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     setImageUrl(null);
     setCompressedFile(null);
     setIsAvailable(true);
+    setUrgencyTag('');
+    setUpsellProductIds([]);
     setFormError('');
     setModalOpen(true);
   };
@@ -90,8 +94,22 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     setImageUrl(product.image_url);
     setCompressedFile(null);
     setIsAvailable(product.is_available);
+    setUrgencyTag(product.urgency_tag || '');
+    setUpsellProductIds(product.upsell_product_ids || []);
     setFormError('');
     setModalOpen(true);
+  };
+
+  const toggleUpsellProduct = (candidateId: string) => {
+    setUpsellProductIds((prev) => {
+      if (prev.includes(candidateId)) {
+        return prev.filter((id) => id !== candidateId);
+      }
+      if (prev.length >= 2) {
+        return [prev[1], candidateId];
+      }
+      return [...prev, candidateId];
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -143,6 +161,8 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
         variants: cleanVariants.map((v) => ({ label: v.label.trim(), price: Number(v.price) })),
         durationMins: isService ? Number(durationMins) || 60 : null,
         isAvailable,
+        urgencyTag: urgencyTag.trim() || null,
+        upsellProductIds,
       });
 
       if (res.error) {
@@ -604,6 +624,77 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                   style={{ fontSize: '16px' }}
                 />
               </div>
+
+              {/* Urgency Tag (Scarcity) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-dash-muted">
+                  Urgency Badge (Optional)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {['', 'Only 2 left!', 'Selling Fast', 'Pre-orders closing soon'].map((preset) => {
+                    const active = urgencyTag === preset;
+                    return (
+                      <button
+                        key={preset || 'none'}
+                        type="button"
+                        onClick={() => setUrgencyTag(preset)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                          active
+                            ? 'bg-orange-50 border-orange-400 text-orange-700'
+                            : 'bg-dash-bg border-dash-border text-dash-muted hover:text-dash-text'
+                        }`}
+                      >
+                        {preset || 'None'}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  placeholder="Or type custom tag (e.g. Weekend Batch Only)"
+                  maxLength={40}
+                  value={urgencyTag}
+                  onChange={(e) => setUrgencyTag(e.target.value)}
+                  className="w-full px-3.5 py-2 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+
+              {/* Frequently Bought Together (Upsells) */}
+              {products.filter((p) => p.id !== editingId).length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-dash-muted">
+                      Frequently Bought Together (Pick up to 2)
+                    </label>
+                    <span className="text-[11px] font-bold text-dash-muted">
+                      {upsellProductIds.length}/2
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl bg-dash-bg border border-dash-border">
+                    {products
+                      .filter((p) => p.id !== editingId)
+                      .map((candidate) => {
+                        const selected = upsellProductIds.includes(candidate.id);
+                        return (
+                          <button
+                            key={candidate.id}
+                            type="button"
+                            onClick={() => toggleUpsellProduct(candidate.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                              selected
+                                ? 'bg-dash-text text-white border-dash-text'
+                                : 'bg-white text-dash-text border-dash-border hover:border-dash-primary'
+                            }`}
+                          >
+                            {selected ? '✓ ' : '+ '}
+                            {candidate.name} (₹{candidate.price})
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-dash-bg border border-dash-border cursor-pointer">
                 <span className="text-xs font-bold text-dash-text">

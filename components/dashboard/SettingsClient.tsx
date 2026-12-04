@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Store, ServiceConfig } from '@/lib/types';
+import { Store, ServiceConfig, StoreCoupon } from '@/lib/types';
 import { ACCENT_PRESETS } from '@/lib/constants';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { CompressedImageResult } from '@/lib/image-compressor';
@@ -9,7 +9,17 @@ import { createClient } from '@/lib/supabase/client';
 import { updateStoreSettingsAction } from '@/app/(dashboard)/actions';
 import { ImageUploadField } from './ImageUploadField';
 import { UpgradeModal } from './UpgradeModal';
-import { Check, CreditCard, Loader2, PauseCircle, Save, Sparkles } from 'lucide-react';
+import {
+  Check,
+  CreditCard,
+  Loader2,
+  PauseCircle,
+  Plus,
+  Save,
+  Sparkles,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 
 interface SettingsClientProps {
   store: Store;
@@ -37,6 +47,10 @@ export function SettingsClient({ store }: SettingsClientProps) {
   const [pauseNote, setPauseNote] = useState(store.service_config?.pause_note || '');
   const [upiEnabled, setUpiEnabled] = useState(store.payment_settings?.mode === 'upi');
   const [upiId, setUpiId] = useState(store.payment_settings?.upi_id || '');
+  const [coupons, setCoupons] = useState<StoreCoupon[]>(store.coupons || []);
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponType, setNewCouponType] = useState<'flat' | 'percent'>('flat');
+  const [newCouponValue, setNewCouponValue] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -63,6 +77,38 @@ export function SettingsClient({ store }: SettingsClientProps) {
         : [...prev.modes, mode];
       return { ...prev, modes: nextModes.length > 0 ? nextModes : [mode] };
     });
+  };
+
+  const addCoupon = () => {
+    const cleanCode = newCouponCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const numericValue = Number(newCouponValue);
+    if (!cleanCode || !Number.isFinite(numericValue) || numericValue <= 0) return;
+
+    const clampedValue = newCouponType === 'percent' ? Math.min(100, numericValue) : numericValue;
+    setCoupons((prev) => {
+      const filtered = prev.filter((c) => c.code.toUpperCase() !== cleanCode);
+      return [
+        ...filtered,
+        {
+          code: cleanCode,
+          type: newCouponType,
+          value: clampedValue,
+          is_active: true,
+        },
+      ];
+    });
+    setNewCouponCode('');
+    setNewCouponValue('');
+  };
+
+  const toggleCouponActive = (code: string) => {
+    setCoupons((prev) =>
+      prev.map((c) => (c.code === code ? { ...c, is_active: !c.is_active } : c))
+    );
+  };
+
+  const removeCoupon = (code: string) => {
+    setCoupons((prev) => prev.filter((c) => c.code !== code));
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -119,6 +165,7 @@ export function SettingsClient({ store }: SettingsClientProps) {
           mode: upiEnabled && upiId.trim() ? 'upi' : 'none',
           upi_id: upiId.trim() || null,
         },
+        coupons,
       });
 
       if (res.error) {
@@ -408,6 +455,107 @@ export function SettingsClient({ store }: SettingsClientProps) {
           )}
         </div>
 
+        {/* Discount Coupons */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-sm text-dash-text flex items-center gap-2">
+                <Tag className="w-4 h-4 text-dash-primary" />
+                <span>Discount Coupons</span>
+              </h2>
+              <p className="text-xs text-dash-muted mt-0.5">
+                Create simple promo codes like DIWALI50 or WELCOME10 for buyers at checkout.
+              </p>
+            </div>
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-dash-bg border border-dash-border text-dash-muted">
+              {coupons.filter((c) => c.is_active).length} active
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input
+              type="text"
+              placeholder="CODE (e.g. WELCOME10)"
+              value={newCouponCode}
+              onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+              maxLength={20}
+              className="sm:col-span-5 px-3 py-2 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-semibold uppercase focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            />
+            <select
+              value={newCouponType}
+              onChange={(e) => setNewCouponType(e.target.value as 'flat' | 'percent')}
+              className="sm:col-span-3 px-3 py-2 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-semibold focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            >
+              <option value="flat">Flat ₹ Off</option>
+              <option value="percent">% Off</option>
+            </select>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={newCouponType === 'percent' ? 100 : 100000}
+              placeholder={newCouponType === 'percent' ? '10 (%)' : '50 (₹)'}
+              value={newCouponValue}
+              onChange={(e) => setNewCouponValue(e.target.value)}
+              className="sm:col-span-2 px-3 py-2 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            />
+            <button
+              type="button"
+              onClick={addCoupon}
+              className="sm:col-span-2 py-2 px-3 rounded-xl bg-dash-text text-white text-xs font-bold flex items-center justify-center gap-1 hover:opacity-90 active:scale-95 transition-all"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add</span>
+            </button>
+          </div>
+
+          {coupons.length > 0 && (
+            <div className="space-y-2 pt-1">
+              {coupons.map((c) => (
+                <div
+                  key={c.code}
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-dash-bg border border-dash-border"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-white border border-dash-border text-dash-text">
+                      {c.code}
+                    </span>
+                    <span className="text-xs font-semibold text-dash-muted">
+                      {c.type === 'percent'
+                        ? `${c.value}% OFF`
+                        : `₹${c.value} OFF`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleCouponActive(c.code)}
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
+                        c.is_active
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-white border-dash-border text-dash-muted'
+                      }`}
+                    >
+                      {c.is_active ? 'Active' : 'Paused'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeCoupon(c.code)}
+                      aria-label={`Remove ${c.code}`}
+                      className="p-1.5 rounded-lg text-dash-muted hover:text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {error && (
           <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
             {error}
@@ -442,7 +590,7 @@ export function SettingsClient({ store }: SettingsClientProps) {
                 ? 'Pro'
                 : planStatus.isTrialActive
                 ? `Pro Trial (${planStatus.daysLeft}d left)`
-                : 'Free (5 items max)'}
+                : 'Free (20 items max)'}
             </span>
           </div>
           <p className="text-xs text-dash-muted mt-0.5">

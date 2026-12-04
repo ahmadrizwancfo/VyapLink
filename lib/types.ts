@@ -21,6 +21,13 @@ export interface PaymentSettings {
   cashfree_app_id?: string | null;
 }
 
+export interface StoreCoupon {
+  code: string;
+  type: 'flat' | 'percent';
+  value: number;
+  is_active: boolean;
+}
+
 export interface Store {
   id: string;
   owner_id: string | null;
@@ -35,6 +42,7 @@ export interface Store {
   accent_color: string;
   service_config: ServiceConfig;
   payment_settings: PaymentSettings;
+  coupons?: StoreCoupon[];
   plan: StorePlan;
   trial_ends_at: string;
   is_claimed: boolean;
@@ -54,6 +62,8 @@ export interface Product {
   dietary_type: DietaryType;
   variants: ProductVariant[];
   duration_mins: number | null;
+  urgency_tag?: string | null;
+  upsell_product_ids?: string[] | null;
   is_available: boolean;
   sort_order: number;
   created_at: string;
