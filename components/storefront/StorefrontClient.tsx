@@ -238,7 +238,9 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
               product={product}
               businessType={store.business_type}
               accentColor={accent}
+              cartItems={cart}
               onAddToCart={handleAddToCart}
+              onUpdateQuantity={handleUpdateQuantity}
             />
           ))
         )}

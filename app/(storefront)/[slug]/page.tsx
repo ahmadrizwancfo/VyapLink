@@ -28,12 +28,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title,
       description,
-      images: store.logo_url ? [{ url: store.logo_url }] : [],
+      images: store.logo_url
+        ? [{ url: store.logo_url }]
+        : [{ url: '/og-banner.png', width: 1200, height: 630, alt: title }],
     },
     twitter: {
-      card: 'summary',
+      card: store.logo_url ? 'summary' : 'summary_large_image',
       title,
       description,
+      images: [store.logo_url || '/og-banner.png'],
     },
   };
 }

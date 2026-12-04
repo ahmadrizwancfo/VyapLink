@@ -2,36 +2,44 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Product, BusinessType, ProductVariant } from '@/lib/types';
+import { Product, BusinessType, ProductVariant, CartItem } from '@/lib/types';
 import { FssaiBadge } from './FssaiBadge';
-import { Plus, Check, Clock } from 'lucide-react';
+import { Plus, Minus, Clock } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
   businessType: BusinessType;
   accentColor: string;
+  cartItems?: CartItem[];
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
+  onUpdateQuantity?: (productId: string, variantLabel: string | undefined, delta: number) => void;
 }
 
 export function ProductCard({
   product,
   businessType,
   accentColor,
+  cartItems = [],
   onAddToCart,
+  onUpdateQuantity,
 }: ProductCardProps) {
   const hasVariants = product.variants && product.variants.length > 0;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(
     hasVariants ? product.variants[0] : undefined
   );
-  const [addedAnimation, setAddedAnimation] = useState(false);
 
   const displayPrice = selectedVariant ? selectedVariant.price : product.price;
+  const discountPct =
+    product.compare_at_price && product.compare_at_price > displayPrice
+      ? Math.round(((product.compare_at_price - displayPrice) / product.compare_at_price) * 100)
+      : 0;
 
-  const handleAdd = () => {
-    onAddToCart(product, selectedVariant);
-    setAddedAnimation(true);
-    setTimeout(() => setAddedAnimation(false), 900);
-  };
+  const activeCartItem = cartItems.find(
+    (item) =>
+      item.productId === product.id &&
+      item.selectedVariant?.label === selectedVariant?.label
+  );
+  const currentQty = activeCartItem?.quantity || 0;
 
   const isService = businessType === 'service';
   const isFood = businessType === 'food';
@@ -86,8 +94,8 @@ export function ProductCard({
         </div>
 
         {/* Pricing & CTA */}
-        <div className="flex items-baseline justify-between mt-3 pt-1">
-          <div className="flex items-baseline gap-1.5">
+        <div className="flex items-center justify-between gap-2 mt-3 pt-1">
+          <div className="flex items-baseline gap-1.5 flex-wrap">
             <span className="font-price font-bold text-base text-store-text">
               ₹{Number(displayPrice).toLocaleString('en-IN')}
             </span>
@@ -96,30 +104,49 @@ export function ProductCard({
                 ₹{Number(product.compare_at_price).toLocaleString('en-IN')}
               </span>
             )}
+            {discountPct >= 5 && (
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                {discountPct}% OFF
+              </span>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdd}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-pill transition-all active:scale-95 shadow-xs ${
-              addedAnimation
-                ? 'bg-emerald-600 text-white'
-                : 'text-white'
-            }`}
-            style={{ backgroundColor: addedAnimation ? '#059669' : accentColor }}
-          >
-            {addedAnimation ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3.5 h-3.5" />
-                <span>{isService ? 'Book' : 'Add'}</span>
-              </>
-            )}
-          </button>
+          {currentQty > 0 && onUpdateQuantity ? (
+            <div
+              className="inline-flex items-center rounded-pill border text-white shadow-xs overflow-hidden shrink-0"
+              style={{ backgroundColor: accentColor, borderColor: accentColor }}
+            >
+              <button
+                type="button"
+                aria-label={`Remove one ${product.name}`}
+                onClick={() => onUpdateQuantity(product.id, selectedVariant?.label, -1)}
+                className="px-2.5 py-1.5 hover:bg-black/10 active:scale-95 transition-all"
+              >
+                <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <span className="font-price font-bold text-xs px-1.5 min-w-[20px] text-center">
+                {currentQty}
+              </span>
+              <button
+                type="button"
+                aria-label={`Add one more ${product.name}`}
+                onClick={() => onUpdateQuantity(product.id, selectedVariant?.label, 1)}
+                className="px-2.5 py-1.5 hover:bg-black/10 active:scale-95 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAddToCart(product, selectedVariant)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-pill text-white transition-all active:scale-95 shadow-xs shrink-0"
+              style={{ backgroundColor: accentColor }}
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isService ? 'Book' : 'Add'}</span>
+            </button>
+          )}
         </div>
       </div>
 
