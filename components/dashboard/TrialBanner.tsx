@@ -12,6 +12,20 @@ interface TrialBannerProps {
 export function TrialBanner({ store, onUpgradeClick }: TrialBannerProps) {
   const status = getStorePlanStatus(store);
 
+  if (status.effectivePlan === 'business') {
+    return (
+      <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2 font-bold text-amber-950">
+          <Crown className="w-4 h-4 text-amber-600" />
+          <span>VyapLink Business Active • Unlimited, Custom Domain &amp; Pixel</span>
+        </div>
+        <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-extrabold uppercase">
+          Business
+        </span>
+      </div>
+    );
+  }
+
   if (status.effectivePlan === 'pro') {
     return (
       <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">

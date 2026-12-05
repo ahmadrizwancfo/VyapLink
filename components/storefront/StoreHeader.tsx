@@ -80,7 +80,7 @@ export function StoreHeader({ store }: { store: Store }) {
               <h1 className="font-bold text-lg sm:text-xl text-store-text truncate tracking-tight">
                 {store.name}
               </h1>
-              {store.plan === 'pro' && (
+              {(store.plan === 'pro' || store.plan === 'business') && (
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
                   Verified
                 </span>
