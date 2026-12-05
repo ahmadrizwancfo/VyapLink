@@ -54,3 +54,27 @@ export const getCachedStore = (slug: string) =>
     [`store-${slug}`],
     { tags: [`store-${slug}`], revalidate: 3600 }
   )();
+
+export const getSlugByCustomDomain = (domain: string) =>
+  unstable_cache(
+    async (): Promise<string | null> => {
+      if (!isSupabaseConfigured()) return null;
+      try {
+        const supabase = createEdgeClient();
+        const { data, error } = await supabase
+          .from('stores')
+          .select('slug, plan')
+          .eq('custom_domain', domain.toLowerCase())
+          .maybeSingle();
+
+        if (!error && data && data.plan === 'business') {
+          return data.slug;
+        }
+      } catch (err) {
+        console.error('Error resolving custom domain:', err);
+      }
+      return null;
+    },
+    [`domain-${domain.toLowerCase()}`],
+    { tags: [`domain-${domain.toLowerCase()}`], revalidate: 3600 }
+  )();

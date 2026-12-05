@@ -5,9 +5,14 @@ import {
   validateSlug,
   sanitizeNextPath,
   VYAPLINK_PRO_UPGRADE,
+  VYAPLINK_BUSINESS_UPGRADE,
   VYAPLINK_BRAND,
   ONBOARDING_CATEGORIES,
   STARTER_CATALOGS_BY_CATEGORY,
+  isValidMetaPixelId,
+  isValidGa4Id,
+  normalizeCustomDomain,
+  isValidCustomDomain,
 } from '../lib/constants';
 import { getStorePlanStatus, calculateCouponDiscount } from '../lib/store-utils';
 import { normalizeIndianPhone, buildWhatsAppDispatch, formatOrderReceipt } from '../lib/whatsapp';
@@ -202,4 +207,28 @@ test('calculateCouponDiscount and formatOrderReceipt apply flat and percent disc
   assert.ok(receipt.includes('DIWALI50'));
   assert.ok(receipt.includes('-₹50'));
   assert.ok(receipt.includes('₹450'));
+});
+
+test('Shop Business (3rd tier) plan status, pricing, and domain/tracking validators work cleanly', () => {
+  const biz = getStorePlanStatus({
+    plan: 'business',
+    trial_ends_at: new Date(Date.now() - 86400000).toISOString(),
+  });
+  assert.equal(biz.effectivePlan, 'business');
+  assert.equal(biz.isBusinessActive, true);
+  assert.equal(biz.isProActive, true);
+  assert.equal(biz.maxActiveProducts, null);
+
+  assert.equal(VYAPLINK_BUSINESS_UPGRADE.monthlyPrice, 399);
+  assert.equal(VYAPLINK_BUSINESS_UPGRADE.yearlyPrice, 3999);
+
+  assert.equal(isValidMetaPixelId('123456789012345'), true);
+  assert.equal(isValidMetaPixelId('<script>alert(1)</script>'), false);
+
+  assert.equal(isValidGa4Id('G-AB12CD34EF'), true);
+  assert.equal(isValidGa4Id('BAD-123'), false);
+
+  assert.equal(normalizeCustomDomain('https://Shop.YourBrand.com/'), 'shop.yourbrand.com');
+  assert.equal(isValidCustomDomain('shop.yourbrand.com'), true);
+  assert.equal(isValidCustomDomain('not a domain'), false);
 });

@@ -1,5 +1,5 @@
 export type BusinessType = 'food' | 'service' | 'retail' | 'general';
-export type StorePlan = 'trial' | 'free' | 'pro';
+export type StorePlan = 'trial' | 'free' | 'pro' | 'business';
 export type DietaryType = 'veg' | 'non_veg' | null;
 
 export interface ProductVariant {
@@ -28,6 +28,11 @@ export interface StoreCoupon {
   is_active: boolean;
 }
 
+export interface TrackingConfig {
+  meta_pixel_id?: string | null;
+  ga4_id?: string | null;
+}
+
 export interface Store {
   id: string;
   owner_id: string | null;
@@ -43,6 +48,8 @@ export interface Store {
   service_config: ServiceConfig;
   payment_settings: PaymentSettings;
   coupons?: StoreCoupon[];
+  custom_domain?: string | null;
+  tracking_config?: TrackingConfig;
   plan: StorePlan;
   trial_ends_at: string;
   is_claimed: boolean;

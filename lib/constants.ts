@@ -210,6 +210,35 @@ export const VYAPLINK_PRO_UPGRADE = {
   yearlyPrice: 1999,
 };
 
+export const VYAPLINK_BUSINESS_UPGRADE = {
+  upiId: process.env.NEXT_PUBLIC_VYAPLINK_UPI_ID || VYAPLINK_BRAND.upiId,
+  merchantName: 'VyapLink Technologies',
+  whatsappNumber: process.env.NEXT_PUBLIC_VYAPLINK_SUPPORT_WA || VYAPLINK_BRAND.supportWhatsapp,
+  monthlyPrice: 399,
+  yearlyPrice: 3999,
+};
+
+export function isValidMetaPixelId(id: string): boolean {
+  return /^\d{10,20}$/.test(id.trim());
+}
+
+export function isValidGa4Id(id: string): boolean {
+  return /^G-[A-Z0-9]{6,15}$/.test(id.trim().toUpperCase());
+}
+
+export function normalizeCustomDomain(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '');
+}
+
+export function isValidCustomDomain(domain: string): boolean {
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(domain);
+}
+
 export interface StarterCatalogItem {
   name: string;
   description: string;

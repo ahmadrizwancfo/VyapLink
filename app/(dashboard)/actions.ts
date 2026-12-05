@@ -9,6 +9,10 @@ import {
   OnboardingCategoryId,
   STARTER_CATALOGS,
   STARTER_CATALOGS_BY_CATEGORY,
+  isValidCustomDomain,
+  isValidGa4Id,
+  isValidMetaPixelId,
+  normalizeCustomDomain,
   validateSlug,
 } from '@/lib/constants';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
@@ -19,6 +23,7 @@ import {
   ProductVariant,
   ServiceConfig,
   StoreCoupon,
+  TrackingConfig,
 } from '@/lib/types';
 
 export async function checkSlugAvailabilityAction(rawSlug: string): Promise<{
@@ -407,6 +412,8 @@ export interface UpdateStoreSettingsInput {
   serviceConfig?: ServiceConfig;
   paymentSettings?: PaymentSettings;
   coupons?: StoreCoupon[];
+  customDomain?: string | null;
+  trackingConfig?: TrackingConfig;
 }
 
 export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput) {
@@ -415,6 +422,7 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     return { error: 'Unauthorized' };
   }
 
+  const planStatus = getStorePlanStatus(store);
   const normalizedPhone = normalizeIndianPhone(input.whatsappNumber);
   if (!/^(91)?[6-9]\d{9}$/.test(normalizedPhone)) {
     return { error: 'Please enter a valid 10-digit Indian mobile number.' };
@@ -428,17 +436,78 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     ? input.instagramHandle.trim().replace(/^@/, '')
     : null;
 
+  const requestedMode = input.paymentSettings?.mode || 'none';
   const cleanUpi = input.paymentSettings?.upi_id?.trim() || null;
-  if (input.paymentSettings?.mode === 'upi' && (!cleanUpi || !cleanUpi.includes('@'))) {
+  const cleanRazorpayKey = input.paymentSettings?.razorpay_key_id?.trim() || null;
+  const cleanCashfreeAppId = input.paymentSettings?.cashfree_app_id?.trim() || null;
+
+  if (requestedMode === 'upi' && (!cleanUpi || !cleanUpi.includes('@'))) {
     return { error: 'Please enter a valid UPI ID (e.g. yourname@okaxis or 9876543210@ybl).' };
   }
+  if ((requestedMode === 'razorpay' || requestedMode === 'cashfree') && !planStatus.isBusinessActive) {
+    return { error: 'Payment Gateway (Razorpay / Cashfree) requires the Shop Business plan (₹399/mo).' };
+  }
+  if (requestedMode === 'razorpay' && (!cleanRazorpayKey || !/^rzp_(live|test)_[A-Za-z0-9]{6,32}$/.test(cleanRazorpayKey))) {
+    return { error: 'Enter a valid Razorpay Key ID (starts with rzp_live_ or rzp_test_).' };
+  }
+  if (requestedMode === 'cashfree' && (!cleanCashfreeAppId || cleanCashfreeAppId.length < 6)) {
+    return { error: 'Enter a valid Cashfree App ID.' };
+  }
+
   const nextPaymentSettings: PaymentSettings = input.paymentSettings
     ? {
         ...store.payment_settings,
-        mode: input.paymentSettings.mode === 'upi' && cleanUpi ? 'upi' : 'none',
+        mode:
+          requestedMode === 'upi' && cleanUpi
+            ? 'upi'
+            : requestedMode === 'razorpay' && cleanRazorpayKey
+            ? 'razorpay'
+            : requestedMode === 'cashfree' && cleanCashfreeAppId
+            ? 'cashfree'
+            : 'none',
         upi_id: cleanUpi,
+        razorpay_key_id: cleanRazorpayKey,
+        cashfree_app_id: cleanCashfreeAppId,
       }
     : store.payment_settings;
+
+  let nextCustomDomain = store.custom_domain || null;
+  if (input.customDomain !== undefined) {
+    const normalizedDomain = input.customDomain ? normalizeCustomDomain(input.customDomain) : '';
+    if (normalizedDomain) {
+      if (!planStatus.isBusinessActive) {
+        return { error: 'Custom domains require the Shop Business plan (₹399/mo).' };
+      }
+      if (normalizedDomain === 'vyaplink.in' || normalizedDomain.endsWith('.vyaplink.in')) {
+        return { error: 'Your vyaplink.in subdomain is automatic — enter your own domain like shop.yourbrand.com.' };
+      }
+      if (!isValidCustomDomain(normalizedDomain)) {
+        return { error: 'Enter a valid domain (e.g. shop.yourbrand.com).' };
+      }
+      nextCustomDomain = normalizedDomain;
+    } else {
+      nextCustomDomain = null;
+    }
+  }
+
+  let nextTrackingConfig = store.tracking_config || { meta_pixel_id: null, ga4_id: null };
+  if (input.trackingConfig !== undefined) {
+    const rawPixel = input.trackingConfig.meta_pixel_id?.trim() || '';
+    const rawGa4 = input.trackingConfig.ga4_id?.trim().toUpperCase() || '';
+    if ((rawPixel || rawGa4) && !planStatus.isBusinessActive) {
+      return { error: 'Meta Pixel & GA4 tracking require the Shop Business plan (₹399/mo).' };
+    }
+    if (rawPixel && !isValidMetaPixelId(rawPixel)) {
+      return { error: 'Meta Pixel ID must be 10–20 digits (e.g. 123456789012345).' };
+    }
+    if (rawGa4 && !isValidGa4Id(rawGa4)) {
+      return { error: 'GA4 Measurement ID must look like G-XXXXXXXXXX.' };
+    }
+    nextTrackingConfig = {
+      meta_pixel_id: rawPixel || null,
+      ga4_id: rawGa4 || null,
+    };
+  }
 
   const cleanCoupons = input.coupons
     ? input.coupons
@@ -465,6 +534,8 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       service_config: input.serviceConfig || store.service_config,
       payment_settings: nextPaymentSettings,
       coupons: cleanCoupons,
+      custom_domain: nextCustomDomain,
+      tracking_config: nextTrackingConfig,
     })
     .eq('id', store.id)
     .eq('owner_id', user.id)
@@ -472,10 +543,19 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
     .single();
 
   if (error) {
+    if (error.code === '23505') {
+      return { error: 'That custom domain is already connected to another store.' };
+    }
     return { error: error.message || 'Failed to update store settings.' };
   }
 
   revalidateTag(`store-${store.slug}`);
+  if (store.custom_domain) {
+    revalidateTag(`domain-${store.custom_domain.toLowerCase()}`);
+  }
+  if (nextCustomDomain) {
+    revalidateTag(`domain-${nextCustomDomain.toLowerCase()}`);
+  }
   revalidatePath('/dashboard');
   revalidatePath('/dashboard/settings');
   revalidatePath('/dashboard/qr');

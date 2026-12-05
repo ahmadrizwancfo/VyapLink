@@ -1,7 +1,8 @@
 import { Store, StoreCoupon } from './types';
 
 export interface StorePlanStatus {
-  effectivePlan: 'pro' | 'trial' | 'free';
+  effectivePlan: 'business' | 'pro' | 'trial' | 'free';
+  isBusinessActive: boolean;
   isProActive: boolean;
   isTrialActive: boolean;
   isTrialExpired: boolean;
@@ -15,9 +16,22 @@ export function getStorePlanStatus(store: Pick<Store, 'plan' | 'trial_ends_at'>)
   const msRemaining = Math.max(0, trialEndsMs - now);
   const daysLeft = Math.ceil(msRemaining / (1000 * 60 * 60 * 24));
 
+  if (store.plan === 'business') {
+    return {
+      effectivePlan: 'business',
+      isBusinessActive: true,
+      isProActive: true,
+      isTrialActive: false,
+      isTrialExpired: false,
+      daysLeft: 0,
+      maxActiveProducts: null,
+    };
+  }
+
   if (store.plan === 'pro') {
     return {
       effectivePlan: 'pro',
+      isBusinessActive: false,
       isProActive: true,
       isTrialActive: false,
       isTrialExpired: false,
@@ -29,6 +43,7 @@ export function getStorePlanStatus(store: Pick<Store, 'plan' | 'trial_ends_at'>)
   if (store.plan === 'trial' && trialEndsMs > now) {
     return {
       effectivePlan: 'trial',
+      isBusinessActive: false,
       isProActive: true,
       isTrialActive: true,
       isTrialExpired: false,
@@ -39,6 +54,7 @@ export function getStorePlanStatus(store: Pick<Store, 'plan' | 'trial_ends_at'>)
 
   return {
     effectivePlan: 'free',
+    isBusinessActive: false,
     isProActive: false,
     isTrialActive: false,
     isTrialExpired: store.plan === 'trial' && trialEndsMs <= now,

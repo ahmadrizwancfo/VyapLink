@@ -1,8 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Script from 'next/script';
 import { Store, Product, CartItem, ProductVariant } from '@/lib/types';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
+import { getStorePlanStatus } from '@/lib/store-utils';
+import { isValidGa4Id, isValidMetaPixelId } from '@/lib/constants';
 import { StoreHeader } from './StoreHeader';
 import { CategoryBar } from './CategoryBar';
 import { ProductCard } from './ProductCard';
@@ -63,6 +66,11 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const isFood = store.business_type === 'food';
   const isService = store.business_type === 'service';
   const accent = store.accent_color || '#DC4405';
+  const planStatus = getStorePlanStatus(store);
+  const rawPixel = store.tracking_config?.meta_pixel_id || '';
+  const rawGa4 = store.tracking_config?.ga4_id || '';
+  const metaPixelId = planStatus.isBusinessActive && isValidMetaPixelId(rawPixel) ? rawPixel.trim() : null;
+  const ga4Id = planStatus.isBusinessActive && isValidGa4Id(rawGa4) ? rawGa4.trim().toUpperCase() : null;
 
   // Extract unique categories
   const rawCategories = Array.from(new Set(products.map((p) => p.category)));
@@ -104,6 +112,28 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   }, [store.id, store.business_type]);
 
   const handleAddToCart = (product: Product, variant?: ProductVariant) => {
+    const itemPrice = variant ? variant.price : product.price;
+    if (typeof window !== 'undefined') {
+      const w = window as unknown as {
+        fbq?: (...args: unknown[]) => void;
+        gtag?: (...args: unknown[]) => void;
+      };
+      if (metaPixelId && typeof w.fbq === 'function') {
+        w.fbq('track', 'AddToCart', {
+          content_name: product.name,
+          value: itemPrice,
+          currency: 'INR',
+        });
+      }
+      if (ga4Id && typeof w.gtag === 'function') {
+        w.gtag('event', 'add_to_cart', {
+          currency: 'INR',
+          value: itemPrice,
+          items: [{ item_id: product.id, item_name: product.name, price: itemPrice }],
+        });
+      }
+    }
+
     setCart((prev) => {
       const variantLabel = variant?.label;
       const existingIndex = prev.findIndex(
@@ -308,16 +338,38 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         <p className="font-medium">
           {store.name} • {store.city || 'India'}
         </p>
-        <p className="mt-1 text-[11px] text-store-muted/70">
-          Powered by{' '}
-          <a
-            href="/"
-            className="font-bold text-store-text hover:underline"
-          >
-            VyapLink
-          </a>
-        </p>
+        {!planStatus.isProActive && (
+          <p className="mt-1 text-[11px] text-store-muted/70">
+            Powered by{' '}
+            <a
+              href="/"
+              className="font-bold text-store-text hover:underline"
+            >
+              VyapLink
+            </a>
+          </p>
+        )}
       </footer>
+
+      {/* Business Tier: Meta Pixel */}
+      {metaPixelId && (
+        <Script id={`meta-pixel-${store.id}`} strategy="afterInteractive">
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${metaPixelId}');fbq('track','PageView');`}
+        </Script>
+      )}
+
+      {/* Business Tier: Google Analytics 4 */}
+      {ga4Id && (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
+            strategy="afterInteractive"
+          />
+          <Script id={`ga4-${store.id}`} strategy="afterInteractive">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4Id}');`}
+          </Script>
+        </>
+      )}
     </div>
   );
 }

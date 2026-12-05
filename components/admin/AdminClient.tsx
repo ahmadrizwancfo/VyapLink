@@ -423,7 +423,9 @@ export function AdminClient({ initialStores }: AdminClientProps) {
                             handlePlanOverride(row, e.target.value as StorePlan)
                           }
                           className={`px-2.5 py-1 rounded-lg border text-xs font-bold uppercase focus:outline-none ${
-                            row.plan === 'pro'
+                            row.plan === 'business'
+                              ? 'bg-amber-50 border-amber-300 text-amber-900'
+                              : row.plan === 'pro'
                               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                               : row.plan === 'trial'
                               ? 'bg-indigo-50 border-indigo-300 text-indigo-800'
@@ -433,6 +435,7 @@ export function AdminClient({ initialStores }: AdminClientProps) {
                           <option value="trial">Trial</option>
                           <option value="free">Free</option>
                           <option value="pro">Pro</option>
+                          <option value="business">Business</option>
                         </select>
                         {overridingId === row.id && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-dash-primary" />

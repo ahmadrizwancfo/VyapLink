@@ -302,7 +302,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
             {/* Starter Tier */}
             <div className="rounded-2xl border-2 border-brand-text bg-brand-card p-7 sm:p-8 flex flex-col justify-between">
               <div>
@@ -408,6 +408,66 @@ export default function LandingPage() {
                 className="mt-8 w-full py-3 rounded-xl bg-brand-lime hover:opacity-95 text-brand-text font-mono font-bold text-xs sm:text-sm text-center transition-opacity min-h-[44px] flex items-center justify-center gap-2"
               >
                 <span>START 14-DAY FREE TRIAL</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {/* Shop Business Tier */}
+            <div className="rounded-2xl border-2 border-brand-emerald bg-brand-card p-7 sm:p-8 flex flex-col justify-between md:col-span-2 lg:col-span-1">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-brand-emerald">
+                    Shop Business
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                    For Scaling Brands
+                  </span>
+                </div>
+
+                <div className="mt-5 flex items-baseline gap-2">
+                  <span className="font-price font-display text-4xl font-bold tracking-tight text-brand-text">
+                    ₹399
+                  </span>
+                  <span className="text-xs text-brand-muted font-mono font-price">
+                    / mo · or ₹3,999/yr
+                  </span>
+                </div>
+
+                <p className="text-xs sm:text-sm text-brand-muted mt-3 leading-relaxed">
+                  For high-volume brands running Meta ads, custom domains &amp; online gateways.
+                </p>
+
+                <ul className="mt-7 space-y-3 text-xs sm:text-sm text-brand-text">
+                  <li className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
+                    <span>
+                      <strong className="font-bold">Everything</strong> in Shop Pro
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
+                    <span>yourshop.vyaplink.in + custom domain</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
+                    <span>Meta Pixel &amp; GA4 ad conversion tracking</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
+                    <span>Razorpay &amp; Cashfree checkout (0% fee)</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
+                    <span>Priority WhatsApp support</span>
+                  </li>
+                </ul>
+              </div>
+
+              <Link
+                href="/login"
+                className="mt-8 w-full py-3 rounded-xl bg-brand-emerald hover:opacity-95 text-white font-mono font-bold text-xs sm:text-sm text-center transition-opacity min-h-[44px] flex items-center justify-center gap-2"
+              >
+                <span>GO BUSINESS</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>

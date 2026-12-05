@@ -45,8 +45,19 @@ export function SettingsClient({ store }: SettingsClientProps) {
   );
   const [isPaused, setIsPaused] = useState(Boolean(store.service_config?.is_paused));
   const [pauseNote, setPauseNote] = useState(store.service_config?.pause_note || '');
-  const [upiEnabled, setUpiEnabled] = useState(store.payment_settings?.mode === 'upi');
+  const [paymentMode, setPaymentMode] = useState<'none' | 'upi' | 'razorpay' | 'cashfree'>(
+    store.payment_settings?.mode || 'none'
+  );
   const [upiId, setUpiId] = useState(store.payment_settings?.upi_id || '');
+  const [razorpayKeyId, setRazorpayKeyId] = useState(
+    store.payment_settings?.razorpay_key_id || ''
+  );
+  const [cashfreeAppId, setCashfreeAppId] = useState(
+    store.payment_settings?.cashfree_app_id || ''
+  );
+  const [customDomain, setCustomDomain] = useState(store.custom_domain || '');
+  const [metaPixelId, setMetaPixelId] = useState(store.tracking_config?.meta_pixel_id || '');
+  const [ga4Id, setGa4Id] = useState(store.tracking_config?.ga4_id || '');
   const [coupons, setCoupons] = useState<StoreCoupon[]>(store.coupons || []);
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponType, setNewCouponType] = useState<'flat' | 'percent'>('flat');
@@ -162,10 +173,17 @@ export function SettingsClient({ store }: SettingsClientProps) {
           pause_note: pauseNote.trim() || null,
         },
         paymentSettings: {
-          mode: upiEnabled && upiId.trim() ? 'upi' : 'none',
+          mode: paymentMode,
           upi_id: upiId.trim() || null,
+          razorpay_key_id: razorpayKeyId.trim() || null,
+          cashfree_app_id: cashfreeAppId.trim() || null,
         },
         coupons,
+        customDomain: customDomain.trim() || null,
+        trackingConfig: {
+          meta_pixel_id: metaPixelId.trim() || null,
+          ga4_id: ga4Id.trim().toUpperCase() || null,
+        },
       });
 
       if (res.error) {
@@ -377,29 +395,58 @@ export function SettingsClient({ store }: SettingsClientProps) {
           </div>
         )}
 
-        {/* Direct UPI Payments (0% Commission) */}
+        {/* Payments: Direct UPI (Free/Pro) & Payment Gateways (Business) */}
         <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              <div>
-                <h2 className="font-bold text-sm text-dash-text">Direct UPI Payments (0% Fee)</h2>
-                <p className="text-[11px] text-dash-muted">
-                  Show a 1-tap GPay / PhonePe / Paytm button inside the buyer&apos;s bag.
-                </p>
-              </div>
+          <div className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-emerald-600" />
+            <div>
+              <h2 className="font-bold text-sm text-dash-text">Online Payments (0% VyapLink Fee)</h2>
+              <p className="text-[11px] text-dash-muted">
+                Accept 1-tap UPI on all plans, or Razorpay / Cashfree on Shop Business.
+              </p>
             </div>
-            <label className="inline-flex items-center cursor-pointer shrink-0">
-              <input
-                type="checkbox"
-                checked={upiEnabled}
-                onChange={(e) => setUpiEnabled(e.target.checked)}
-                className="w-4 h-4 rounded accent-emerald-600"
-              />
-            </label>
           </div>
 
-          {upiEnabled && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {(
+              [
+                { id: 'none', label: 'WhatsApp Only', bizOnly: false },
+                { id: 'upi', label: 'Direct UPI', bizOnly: false },
+                { id: 'razorpay', label: 'Razorpay', bizOnly: true },
+                { id: 'cashfree', label: 'Cashfree', bizOnly: true },
+              ] as const
+            ).map((opt) => {
+              const locked = opt.bizOnly && !planStatus.isBusinessActive;
+              const active = paymentMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    if (locked) {
+                      setUpgradeOpen(true);
+                      return;
+                    }
+                    setPaymentMode(opt.id);
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all text-center ${
+                    active
+                      ? 'bg-dash-text text-white border-dash-text'
+                      : 'bg-dash-bg text-dash-text border-dash-border hover:border-dash-primary'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {locked && (
+                    <span className="block text-[9px] font-semibold text-orange-600">
+                      Business
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {paymentMode === 'upi' && (
             <div className="space-y-1.5 pt-1">
               <label className="block text-xs font-semibold text-dash-muted">
                 Your UPI ID *
@@ -414,6 +461,130 @@ export function SettingsClient({ store }: SettingsClientProps) {
               />
             </div>
           )}
+
+          {paymentMode === 'razorpay' && (
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Razorpay Key ID *
+              </label>
+              <input
+                type="text"
+                placeholder="rzp_live_xxxxxxxxxxxxxx"
+                value={razorpayKeyId}
+                onChange={(e) => setRazorpayKeyId(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+              <p className="text-[11px] text-dash-muted">
+                Opens Razorpay Checkout (UPI, Cards, Netbanking) inside your buyer&apos;s bag.
+              </p>
+            </div>
+          )}
+
+          {paymentMode === 'cashfree' && (
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Cashfree App ID *
+              </label>
+              <input
+                type="text"
+                placeholder="Your Cashfree App ID"
+                value={cashfreeAppId}
+                onChange={(e) => setCashfreeAppId(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Shop Business: Custom Domain, Subdomain & Ad Tracking */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-sm text-dash-text">
+                Custom Domain &amp; Ad Tracking
+              </h2>
+              <p className="text-[11px] text-dash-muted">
+                Branded URL ({store.slug}.vyaplink.in / yourdomain.com) + Meta Pixel &amp; GA4.
+              </p>
+            </div>
+            {!planStatus.isBusinessActive && (
+              <button
+                type="button"
+                onClick={() => setUpgradeOpen(true)}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold"
+              >
+                Business • ₹399/mo
+              </button>
+            )}
+          </div>
+
+          <div className="p-3 rounded-xl bg-dash-bg border border-dash-border text-xs flex items-center justify-between gap-2">
+            <div>
+              <span className="font-semibold text-dash-muted block text-[11px]">
+                Branded Subdomain
+              </span>
+              <span className="font-mono font-bold text-dash-text">
+                https://{store.slug}.vyaplink.in
+              </span>
+            </div>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                planStatus.isBusinessActive
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-slate-200 text-slate-600'
+              }`}
+            >
+              {planStatus.isBusinessActive ? 'Active' : 'Business Plan'}
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-dash-muted">
+              Custom Domain (Optional)
+            </label>
+            <input
+              type="text"
+              disabled={!planStatus.isBusinessActive}
+              placeholder="e.g. shop.yourbrand.com"
+              value={customDomain}
+              onChange={(e) => setCustomDomain(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary disabled:opacity-60"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Meta Pixel ID
+              </label>
+              <input
+                type="text"
+                disabled={!planStatus.isBusinessActive}
+                placeholder="e.g. 123456789012345"
+                value={metaPixelId}
+                onChange={(e) => setMetaPixelId(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary disabled:opacity-60"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Google Analytics 4 ID
+              </label>
+              <input
+                type="text"
+                disabled={!planStatus.isBusinessActive}
+                placeholder="e.g. G-XXXXXXXXXX"
+                value={ga4Id}
+                onChange={(e) => setGa4Id(e.target.value.toUpperCase())}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary disabled:opacity-60"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Store Availability / Pause Mode */}
@@ -586,19 +757,21 @@ export function SettingsClient({ store }: SettingsClientProps) {
             <Sparkles className="w-4 h-4 text-orange-600" />
             <span>
               Plan:{' '}
-              {planStatus.effectivePlan === 'pro'
-                ? 'Pro'
+              {planStatus.effectivePlan === 'business'
+                ? 'Shop Business'
+                : planStatus.effectivePlan === 'pro'
+                ? 'Shop Pro'
                 : planStatus.isTrialActive
                 ? `Pro Trial (${planStatus.daysLeft}d left)`
                 : 'Free (20 items max)'}
             </span>
           </div>
           <p className="text-xs text-dash-muted mt-0.5">
-            ₹199/mo or ₹1,999/yr • Removes VyapLink footer &amp; unlocks unlimited items.
+            Pro ₹199/mo (unlimited items) • Business ₹399/mo (custom domain, Pixel &amp; payment gateway).
           </p>
         </div>
 
-        {planStatus.effectivePlan !== 'pro' && (
+        {planStatus.effectivePlan !== 'business' && (
           <button
             type="button"
             onClick={() => setUpgradeOpen(true)}

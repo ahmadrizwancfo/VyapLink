@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Store } from '@/lib/types';
-import { VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
+import { VYAPLINK_BUSINESS_UPGRADE, VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
 import { VyapLinkLogo } from '@/components/VyapLinkLogo';
 import { copyTextSafe } from '@/lib/clipboard';
 import { Check, Copy, MessageCircle, Sparkles, X } from 'lucide-react';
@@ -12,24 +12,30 @@ interface UpgradeModalProps {
   isOpen: boolean;
   onClose: () => void;
   store: Store;
+  initialTier?: 'pro' | 'business';
 }
 
-export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
+export function UpgradeModal({ isOpen, onClose, store, initialTier = 'pro' }: UpgradeModalProps) {
+  const [selectedTier, setSelectedTier] = useState<'pro' | 'business'>(initialTier);
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   if (!isOpen) return null;
 
+  const tierConfig = selectedTier === 'business' ? VYAPLINK_BUSINESS_UPGRADE : VYAPLINK_PRO_UPGRADE;
+  const tierName = selectedTier === 'business' ? 'VyapLink Business' : 'VyapLink Pro';
   const amount =
-    cycle === 'monthly' ? VYAPLINK_PRO_UPGRADE.monthlyPrice : VYAPLINK_PRO_UPGRADE.yearlyPrice;
+    cycle === 'monthly' ? tierConfig.monthlyPrice : tierConfig.yearlyPrice;
   const upiUri = `upi://pay?pa=${encodeURIComponent(
-    VYAPLINK_PRO_UPGRADE.upiId
+    tierConfig.upiId
   )}&pn=${encodeURIComponent(
-    VYAPLINK_PRO_UPGRADE.merchantName
-  )}&am=${amount}&cu=INR&tn=${encodeURIComponent(`VyapLinkPro-${store.slug}`)}`;
+    tierConfig.merchantName
+  )}&am=${amount}&cu=INR&tn=${encodeURIComponent(
+    `${selectedTier === 'business' ? 'VyapLinkBiz' : 'VyapLinkPro'}-${store.slug}`
+  )}`;
 
   const handleCopyUpi = async () => {
-    const ok = await copyTextSafe(VYAPLINK_PRO_UPGRADE.upiId);
+    const ok = await copyTextSafe(tierConfig.upiId);
     if (ok) {
       setCopiedUpi(true);
       setTimeout(() => setCopiedUpi(false), 2500);
@@ -37,11 +43,13 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
   };
 
   const handleConfirmWhatsApp = () => {
-    const text = `Hi VyapLink Team! I just paid ₹${amount} via UPI for *VyapLink Pro (${
+    const text = `Hi VyapLink Team! I just paid ₹${amount} via UPI for *${tierName} (${
       cycle === 'monthly' ? 'Monthly' : 'Annual'
-    })*.\n\nStore Name: ${store.name}\nStore Link: vyaplink.in/${store.slug}\n\nPlease activate my Pro plan!`;
+    })*.\n\nStore Name: ${store.name}\nStore Link: vyaplink.in/${store.slug}\n\nPlease activate my ${
+      selectedTier === 'business' ? 'Business' : 'Pro'
+    } plan!`;
     const url = `https://api.whatsapp.com/send?phone=${
-      VYAPLINK_PRO_UPGRADE.whatsappNumber
+      tierConfig.whatsappNumber
     }&text=${encodeURIComponent(text)}`;
     window.location.href = url;
   };
@@ -55,8 +63,8 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
           <div className="flex items-center gap-2.5">
             <VyapLinkLogo size={28} variant="badge" showText={false} />
             <div>
-              <h2 className="font-bold text-base text-dash-text">Upgrade to VyapLink Pro</h2>
-              <p className="text-[11px] text-dash-muted">Unlimited products &amp; remove badge</p>
+              <h2 className="font-bold text-base text-dash-text">Upgrade Your Store</h2>
+              <p className="text-[11px] text-dash-muted">Choose Shop Pro or Shop Business</p>
             </div>
           </div>
           <button
@@ -68,7 +76,35 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Tier Switcher */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedTier('pro')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                selectedTier === 'pro'
+                  ? 'bg-dash-text text-white border-dash-text shadow-xs'
+                  : 'bg-dash-bg text-dash-text border-dash-border'
+              }`}
+            >
+              <div className="text-xs font-bold">Shop Pro</div>
+              <div className="text-[11px] opacity-80">₹199/mo • ₹1,999/yr</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedTier('business')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                selectedTier === 'business'
+                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                  : 'bg-dash-bg text-dash-text border-dash-border'
+              }`}
+            >
+              <div className="text-xs font-bold">Shop Business</div>
+              <div className="text-[11px] opacity-80">₹399/mo • ₹3,999/yr</div>
+            </button>
+          </div>
+
           {/* Billing Cycle Switcher */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-dash-bg rounded-xl border border-dash-border">
             <button
@@ -80,7 +116,7 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
                   : 'text-dash-muted hover:text-dash-text'
               }`}
             >
-              Monthly • ₹199
+              Monthly • ₹{tierConfig.monthlyPrice}
             </button>
             <button
               type="button"
@@ -91,7 +127,7 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
                   : 'text-dash-muted hover:text-dash-text'
               }`}
             >
-              <span>Annual • ₹1,999</span>
+              <span>Annual • ₹{tierConfig.yearlyPrice.toLocaleString('en-IN')}</span>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-extrabold">
                 Save 16%
               </span>
@@ -100,12 +136,20 @@ export function UpgradeModal({ isOpen, onClose, store }: UpgradeModalProps) {
 
           {/* Benefits */}
           <div className="grid grid-cols-2 gap-2 text-xs text-dash-text">
-            {[
-              'Unlimited active products',
-              'Removes VyapLink badge',
-              'Full lifetime analytics',
-              'Priority UPI support',
-            ].map((item) => (
+            {(selectedTier === 'business'
+              ? [
+                  'Everything in Pro',
+                  'Custom domain & subdomain',
+                  'Meta Pixel & GA4 tracking',
+                  'Razorpay / Cashfree checkout',
+                ]
+              : [
+                  'Unlimited active products',
+                  'Removes VyapLink badge',
+                  'Full lifetime analytics',
+                  'Priority UPI support',
+                ]
+            ).map((item) => (
               <div key={item} className="flex items-center gap-1.5 font-medium">
                 <Check className="w-3.5 h-3.5 text-dash-success shrink-0" />
                 <span>{item}</span>

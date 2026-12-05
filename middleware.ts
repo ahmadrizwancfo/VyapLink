@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { createEdgeClient } from '@/lib/supabase/edge';
 import { isSupabaseConfigured } from '@/lib/store-utils';
 
 export async function middleware(request: NextRequest) {
@@ -8,6 +9,52 @@ export async function middleware(request: NextRequest) {
   });
 
   const pathname = request.nextUrl.pathname;
+  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
+
+  // Host-header routing for Shop Business custom subdomains & custom domains
+  if (pathname === '/' && host && isSupabaseConfigured()) {
+    const isApexOrWww = host === 'vyaplink.in' || host === 'www.vyaplink.in';
+    const isLocalOrPreview =
+      host === 'localhost' || host.startsWith('127.0.0.1') || host.endsWith('.vercel.app');
+
+    if (host.endsWith('.vyaplink.in') && !isApexOrWww) {
+      const subSlug = host.replace(/\.vyaplink\.in$/, '');
+      if (subSlug && !subSlug.includes('.')) {
+        try {
+          const edge = createEdgeClient();
+          const { data } = await edge
+            .from('stores')
+            .select('slug, plan')
+            .eq('slug', subSlug)
+            .maybeSingle();
+          if (data?.slug && data.plan === 'business') {
+            const rewriteUrl = request.nextUrl.clone();
+            rewriteUrl.pathname = `/${data.slug}`;
+            return NextResponse.rewrite(rewriteUrl);
+          }
+        } catch {
+          // Fall through to normal route
+        }
+      }
+    } else if (!isApexOrWww && !isLocalOrPreview) {
+      try {
+        const edge = createEdgeClient();
+        const { data } = await edge
+          .from('stores')
+          .select('slug, plan')
+          .eq('custom_domain', host)
+          .maybeSingle();
+        if (data?.slug && data.plan === 'business') {
+          const rewriteUrl = request.nextUrl.clone();
+          rewriteUrl.pathname = `/${data.slug}`;
+          return NextResponse.rewrite(rewriteUrl);
+        }
+      } catch {
+        // Fall through to normal route
+      }
+    }
+  }
+
   const isDashboardRoute = pathname.startsWith('/dashboard');
   const isOnboardingRoute = pathname.startsWith('/onboarding');
   const isAdminRoute = pathname.startsWith('/admin');
@@ -101,5 +148,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/onboarding/:path*', '/admin/:path*', '/login'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|icon.png|robots.txt|sitemap.xml|api/|auth/).*)',
+  ],
 };

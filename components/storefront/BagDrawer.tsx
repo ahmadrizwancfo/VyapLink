@@ -70,6 +70,73 @@ export function BagDrawer({
   const totalDuration = items.reduce((sum, item) => sum + (item.durationMins || 0) * item.quantity, 0);
   const isPaused = Boolean(store.service_config?.is_paused);
   const upiId = store.payment_settings?.mode === 'upi' ? store.payment_settings.upi_id?.trim() : null;
+  const razorpayKeyId =
+    planStatus.isBusinessActive && store.payment_settings?.mode === 'razorpay'
+      ? store.payment_settings.razorpay_key_id?.trim()
+      : null;
+  const cashfreeAppId =
+    planStatus.isBusinessActive && store.payment_settings?.mode === 'cashfree'
+      ? store.payment_settings.cashfree_app_id?.trim()
+      : null;
+
+  const handleRazorpayPay = () => {
+    if (!razorpayKeyId || totalAmount <= 0) return;
+    if (!customerName.trim() || !customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
+      setErrorMsg('Please enter your name and 10-digit WhatsApp number before paying.');
+      return;
+    }
+    setErrorMsg('');
+
+    const openModal = () => {
+      const w = window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+      };
+      if (!w.Razorpay) return;
+      const rzp = new w.Razorpay({
+        key: razorpayKeyId,
+        amount: Math.round(totalAmount * 100),
+        currency: 'INR',
+        name: store.name,
+        description: `Order from ${store.name}`,
+        prefill: {
+          name: customerName.trim(),
+          contact: customerPhone.trim(),
+        },
+        theme: { color: accent },
+        handler: (response: { razorpay_payment_id?: string }) => {
+          const payNote = response?.razorpay_payment_id
+            ? `[Paid Online via Razorpay: ${response.razorpay_payment_id}]`
+            : '[Paid Online via Razorpay]';
+          const paidDetails: CheckoutDetails = {
+            customerName: customerName.trim(),
+            customerPhone: customerPhone.trim(),
+            fulfillmentType,
+            date,
+            timeSlot,
+            address: address.trim(),
+            customerNote: [customerNote.trim(), payNote].filter(Boolean).join(' | '),
+            couponCode: appliedCoupon?.code,
+            discountAmount: discountAmount > 0 ? discountAmount : undefined,
+          };
+          const dispatch = buildWhatsAppDispatch(store, items, paidDetails);
+          window.location.href = dispatch.whatsappUrl;
+        },
+      });
+      rzp.open();
+    };
+
+    const w = window as unknown as { Razorpay?: unknown };
+    if (w.Razorpay) {
+      openModal();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = openModal;
+    script.onerror = () => setErrorMsg('Could not load Razorpay checkout. Please try WhatsApp order.');
+    document.body.appendChild(script);
+  };
   const upiDeepLink = upiId
     ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(store.name)}&am=${totalAmount.toFixed(
         2
@@ -144,6 +211,27 @@ export function BagDrawer({
     if (dispatch.isTooLong) {
       void copyTextSafe(dispatch.fullReceiptText);
       setCopied(true);
+    }
+
+    // Fire Meta Pixel & GA4 checkout events if configured on Business plan
+    if (planStatus.isBusinessActive && typeof window !== 'undefined') {
+      const w = window as unknown as {
+        fbq?: (...args: unknown[]) => void;
+        gtag?: (...args: unknown[]) => void;
+      };
+      if (typeof w.fbq === 'function') {
+        w.fbq('track', 'InitiateCheckout', {
+          value: totalAmount,
+          currency: 'INR',
+          num_items: items.length,
+        });
+      }
+      if (typeof w.gtag === 'function') {
+        w.gtag('event', 'begin_checkout', {
+          currency: 'INR',
+          value: totalAmount,
+        });
+      }
     }
 
     // Fire-and-forget non-blocking telemetry via sendBeacon
@@ -546,6 +634,31 @@ export function BagDrawer({
                   >
                     <span>Pay ₹{Number(totalAmount).toLocaleString('en-IN')} via UPI App</span>
                   </a>
+                </div>
+              )}
+
+              {/* Business Tier: Razorpay / Cashfree Payment Gateway */}
+              {razorpayKeyId && (
+                <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-indigo-950">
+                    <span>Pay Online (UPI, Cards &amp; Netbanking)</span>
+                    <span className="text-[10px] font-mono text-indigo-700">Razorpay</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isPaused}
+                    onClick={handleRazorpayPay}
+                    className="w-full py-2.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                  >
+                    <span>Pay ₹{Number(totalAmount).toLocaleString('en-IN')} Online Now</span>
+                  </button>
+                </div>
+              )}
+
+              {cashfreeAppId && (
+                <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex items-center justify-between">
+                  <span className="font-bold">Cashfree Online Checkout Enabled</span>
+                  <span className="text-[10px] font-mono text-indigo-700">Confirm on WhatsApp</span>
                 </div>
               )}
 
