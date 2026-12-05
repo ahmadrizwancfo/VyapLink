@@ -9,6 +9,7 @@ import { TrialBanner } from './TrialBanner';
 import { UpgradeModal } from './UpgradeModal';
 import {
   BarChart3,
+  ClipboardList,
   ExternalLink,
   LogOut,
   Package,
@@ -24,6 +25,7 @@ interface DashboardShellProps {
 
 const NAV_ITEMS = [
   { label: 'Overview', href: '/dashboard', icon: BarChart3 },
+  { label: 'Orders', href: '/dashboard/orders', icon: ClipboardList },
   { label: 'Products', href: '/dashboard/products', icon: Package },
   { label: 'Fast Edit', href: '/dashboard/fast-edit', icon: Zap },
   { label: 'QR & Share', href: '/dashboard/qr', icon: QrCode },

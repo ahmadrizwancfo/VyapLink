@@ -218,6 +218,14 @@ export const VYAPLINK_BUSINESS_UPGRADE = {
   yearlyPrice: 3999,
 };
 
+export const TRUST_BADGE_PRESETS = [
+  '100% Fresh & Handmade',
+  'Verified IG Seller',
+  'Pan-India Shipping',
+  'UPI & COD Accepted',
+  'Easy WhatsApp Support',
+] as const;
+
 export function isValidMetaPixelId(id: string): boolean {
   return /^\d{10,20}$/.test(id.trim());
 }

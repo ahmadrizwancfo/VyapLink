@@ -1,4 +1,4 @@
-import { Store, StoreCoupon } from './types';
+import { DeliveryConfig, Store, StoreCoupon } from './types';
 
 export interface StorePlanStatus {
   effectivePlan: 'business' | 'pro' | 'trial' | 'free';
@@ -75,6 +75,28 @@ export function calculateCouponDiscount(
     return Math.min(subtotal, Math.round((subtotal * pct) / 100));
   }
   return Math.min(subtotal, Math.round(coupon.value));
+}
+
+export function calculateDeliveryFee(
+  subtotalAfterDiscount: number,
+  deliveryConfig: DeliveryConfig | null | undefined,
+  fulfillmentType: 'delivery' | 'pickup' | 'studio' | 'home_visit'
+): number {
+  if (!deliveryConfig || fulfillmentType === 'pickup' || fulfillmentType === 'studio') {
+    return 0;
+  }
+  const flatFee = Math.max(0, Number(deliveryConfig.flat_fee) || 0);
+  if (flatFee <= 0) {
+    return 0;
+  }
+  const freeAbove =
+    deliveryConfig.free_above && deliveryConfig.free_above > 0
+      ? Number(deliveryConfig.free_above)
+      : null;
+  if (freeAbove !== null && subtotalAfterDiscount >= freeAbove) {
+    return 0;
+  }
+  return Math.round(flatFee);
 }
 
 export function isSupabaseConfigured(): boolean {

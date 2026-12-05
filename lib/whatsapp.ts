@@ -29,6 +29,7 @@ export interface CheckoutDetails {
   customerNote?: string;
   couponCode?: string;
   discountAmount?: number;
+  deliveryFee?: number;
 }
 
 export function formatOrderReceipt(
@@ -39,12 +40,15 @@ export function formatOrderReceipt(
 ): string {
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discount = Math.min(subtotal, Math.max(0, details.discountAmount || 0));
-  const totalAmount = Math.max(0, subtotal - discount);
+  const deliveryFee = Math.max(0, details.deliveryFee || 0);
+  const totalAmount = Math.max(0, subtotal - discount) + deliveryFee;
   const formattedTotal = Number(totalAmount).toLocaleString('en-IN');
   const discountLine =
     discount > 0 && details.couponCode
       ? `\n🏷️ *COUPON (${details.couponCode}):* -₹${Number(discount).toLocaleString('en-IN')}`
       : '';
+  const deliveryLine =
+    deliveryFee > 0 ? `\n🚚 *DELIVERY FEE:* ₹${Number(deliveryFee).toLocaleString('en-IN')}` : '';
   const type = store.business_type;
 
   if (type === 'food') {
@@ -66,7 +70,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━${discountLine}
+━━━━━━━━━━━━━━━━━━━━${discountLine}${deliveryLine}
 💰 *TOTAL ESTIMATE:* ₹${formattedTotal}
 
 🗓️ *DELIVERY DETAILS:*
@@ -107,7 +111,7 @@ Client: ${details.customerName} (${details.customerPhone})
 
 💅 *REQUESTED SERVICES:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━${discountLine}
+━━━━━━━━━━━━━━━━━━━━${discountLine}${deliveryLine}
 ${totalDuration > 0 ? `⏱️ *TOTAL ESTIMATED DURATION:* ${totalDuration} mins\n` : ''}💰 *TOTAL VALUE:* ₹${formattedTotal}
 
 🗓️ *PREFERRED TIMING:*
@@ -138,7 +142,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━${discountLine}
+━━━━━━━━━━━━━━━━━━━━${discountLine}${deliveryLine}
 💰 *TOTAL AMOUNT:* ₹${formattedTotal}
 
 📍 *SHIPPING DETAILS:*
@@ -167,7 +171,7 @@ Customer: ${details.customerName} (${details.customerPhone})
 
 📦 *ITEMS ORDERED:*
 ${itemLines}
-━━━━━━━━━━━━━━━━━━━━${discountLine}
+━━━━━━━━━━━━━━━━━━━━${discountLine}${deliveryLine}
 💰 *TOTAL AMOUNT:* ₹${formattedTotal}
 
 📍 *DETAILS:*
@@ -179,6 +183,7 @@ _Sent via VyapLink (vyaplink.in/${store.slug})_`.trim();
 }
 
 export interface WhatsAppDispatchInfo {
+  orderRef: string;
   whatsappUrl: string;
   fullReceiptText: string;
   isTooLong: boolean;
@@ -195,7 +200,8 @@ export function buildWhatsAppDispatch(
   const fullReceiptText = formatOrderReceipt(store, items, details, orderRef);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discount = Math.min(subtotal, Math.max(0, details.discountAmount || 0));
-  const totalAmount = Math.max(0, subtotal - discount);
+  const deliveryFee = Math.max(0, details.deliveryFee || 0);
+  const totalAmount = Math.max(0, subtotal - discount) + deliveryFee;
 
   const encodedFull = encodeURIComponent(fullReceiptText);
   const isTooLong = encodedFull.length > 1800;
@@ -214,6 +220,7 @@ _Sent via VyapLink (vyaplink.in/${store.slug})_`;
   )}`;
 
   return {
+    orderRef,
     whatsappUrl,
     fullReceiptText,
     isTooLong,

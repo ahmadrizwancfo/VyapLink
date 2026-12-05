@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Store } from '@/lib/types';
 import { copyTextSafe } from '@/lib/clipboard';
-import { Check, MapPin, Share2 } from 'lucide-react';
+import { Check, MapPin, Share2, ShieldCheck } from 'lucide-react';
 
 function InstagramIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   return (
@@ -126,6 +126,20 @@ export function StoreHeader({ store }: { store: Store }) {
               </a>
             )}
           </div>
+
+          {store.trust_badges && store.trust_badges.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {store.trust_badges.map((badge) => (
+                <span
+                  key={badge}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-semibold text-emerald-800"
+                >
+                  <ShieldCheck className="w-2.5 h-2.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                  {badge}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </header>

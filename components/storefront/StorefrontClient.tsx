@@ -1,16 +1,28 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Script from 'next/script';
 import { Store, Product, CartItem, ProductVariant } from '@/lib/types';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { isValidGa4Id, isValidMetaPixelId } from '@/lib/constants';
+import { copyTextSafe } from '@/lib/clipboard';
 import { StoreHeader } from './StoreHeader';
 import { CategoryBar } from './CategoryBar';
 import { ProductCard } from './ProductCard';
 import { BagDrawer } from './BagDrawer';
-import { MessageCircle, PauseCircle, Search, ShoppingBag, X } from 'lucide-react';
+import {
+  Check,
+  Flame,
+  MessageCircle,
+  PauseCircle,
+  Plus,
+  Search,
+  Share2,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
 
 interface StorefrontClientProps {
   store: Store;
@@ -24,6 +36,22 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
   const [isBagOpen, setIsBagOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewVariant, setQuickViewVariant] = useState<ProductVariant | undefined>(undefined);
+  const [itemLinkCopied, setItemLinkCopied] = useState(false);
+
+  // Deep-link support for Instagram Story / Reel links (?item=<productId>)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const itemId = new URLSearchParams(window.location.search).get('item');
+    if (itemId) {
+      const match = products.find((p) => p.id === itemId);
+      if (match) {
+        setQuickViewProduct(match);
+        setQuickViewVariant(match.variants?.[0]);
+      }
+    }
+  }, [products]);
 
   const isPaused = Boolean(store.service_config?.is_paused);
   const pauseNote =
@@ -272,6 +300,10 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
               allProducts={products}
               onAddToCart={handleAddToCart}
               onUpdateQuantity={handleUpdateQuantity}
+              onOpenQuickView={(p) => {
+                setQuickViewProduct(p);
+                setQuickViewVariant(p.variants?.[0]);
+              }}
             />
           ))
         )}
@@ -332,6 +364,145 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         onUpdateQuantity={handleUpdateQuantity}
         onClearCart={() => setCart([])}
       />
+
+      {/* Direct Product Quick-View Modal (?item=<id>) */}
+      {quickViewProduct && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0" onClick={() => setQuickViewProduct(null)} />
+          <div className="relative z-10 w-full max-w-md max-h-[85dvh] bg-store-surface rounded-t-mobile-drawer sm:rounded-2xl shadow-store-drawer flex flex-col overflow-hidden pb-safe">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-store-border">
+              <span className="text-xs font-bold uppercase tracking-wider text-store-muted">
+                {quickViewProduct.category}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const url = `${window.location.origin}/${store.slug}?item=${quickViewProduct.id}`;
+                    const ok = await copyTextSafe(url);
+                    if (ok) {
+                      setItemLinkCopied(true);
+                      setTimeout(() => setItemLinkCopied(false), 2000);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-store-bg border border-store-border text-[11px] font-bold text-store-text"
+                >
+                  {itemLinkCopied ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-600" />
+                      <span>Copied Link</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3 h-3" />
+                      <span>Share Item</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickViewProduct(null)}
+                  aria-label="Close item details"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-store-muted hover:bg-store-surface-warm"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {quickViewProduct.image_url && (
+                <div className="relative w-full h-56 rounded-2xl overflow-hidden bg-store-surface-warm border border-store-border">
+                  <Image
+                    src={quickViewProduct.image_url}
+                    alt={quickViewProduct.name}
+                    fill
+                    sizes="420px"
+                    className="object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {quickViewProduct.urgency_tag && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                    <Flame className="w-3 h-3 fill-orange-500 text-orange-600" />
+                    {quickViewProduct.urgency_tag}
+                  </span>
+                )}
+                <h2 className="font-bold text-lg text-store-text leading-snug">
+                  {quickViewProduct.name}
+                </h2>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-price font-extrabold text-xl text-store-text">
+                    ₹
+                    {Number(
+                      quickViewVariant ? quickViewVariant.price : quickViewProduct.price
+                    ).toLocaleString('en-IN')}
+                  </span>
+                  {quickViewProduct.compare_at_price &&
+                    quickViewProduct.compare_at_price >
+                      (quickViewVariant ? quickViewVariant.price : quickViewProduct.price) && (
+                      <span className="font-price text-sm line-through text-store-muted">
+                        ₹{Number(quickViewProduct.compare_at_price).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                </div>
+                {quickViewProduct.description && (
+                  <p className="text-xs sm:text-sm text-store-muted leading-relaxed">
+                    {quickViewProduct.description}
+                  </p>
+                )}
+              </div>
+
+              {quickViewProduct.variants && quickViewProduct.variants.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-store-muted">
+                    Select Option
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {quickViewProduct.variants.map((v) => (
+                      <button
+                        key={v.label}
+                        type="button"
+                        onClick={() => setQuickViewVariant(v)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                          quickViewVariant?.label === v.label
+                            ? 'bg-store-text text-white border-store-text'
+                            : 'bg-store-bg text-store-text border-store-border'
+                        }`}
+                      >
+                        {v.label} • ₹{v.price}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 border-t border-store-border bg-store-surface">
+              <button
+                type="button"
+                onClick={() => {
+                  handleAddToCart(quickViewProduct, quickViewVariant);
+                  setQuickViewProduct(null);
+                  setIsBagOpen(true);
+                }}
+                className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all"
+                style={{ backgroundColor: accent }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>
+                  Add to {store.business_type === 'service' ? 'Booking' : 'Bag'} — ₹
+                  {Number(
+                    quickViewVariant ? quickViewVariant.price : quickViewProduct.price
+                  ).toLocaleString('en-IN')}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer Branding */}
       <footer className="py-6 px-4 text-center border-t border-store-border text-xs text-store-muted mt-auto">

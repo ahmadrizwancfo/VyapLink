@@ -14,7 +14,7 @@ import {
   normalizeCustomDomain,
   isValidCustomDomain,
 } from '../lib/constants';
-import { getStorePlanStatus, calculateCouponDiscount } from '../lib/store-utils';
+import { getStorePlanStatus, calculateCouponDiscount, calculateDeliveryFee } from '../lib/store-utils';
 import { normalizeIndianPhone, buildWhatsAppDispatch, formatOrderReceipt } from '../lib/whatsapp';
 import { Store, CartItem } from '../lib/types';
 
@@ -231,4 +231,12 @@ test('Shop Business (3rd tier) plan status, pricing, and domain/tracking validat
   assert.equal(normalizeCustomDomain('https://Shop.YourBrand.com/'), 'shop.yourbrand.com');
   assert.equal(isValidCustomDomain('shop.yourbrand.com'), true);
   assert.equal(isValidCustomDomain('not a domain'), false);
+});
+
+test('calculateDeliveryFee applies flat fee, free threshold, and pickup exemption cleanly', () => {
+  const cfg = { flat_fee: 60, free_above: 999 };
+  assert.equal(calculateDeliveryFee(500, cfg, 'delivery'), 60);
+  assert.equal(calculateDeliveryFee(999, cfg, 'delivery'), 0);
+  assert.equal(calculateDeliveryFee(500, cfg, 'pickup'), 0);
+  assert.equal(calculateDeliveryFee(500, cfg, 'studio'), 0);
 });

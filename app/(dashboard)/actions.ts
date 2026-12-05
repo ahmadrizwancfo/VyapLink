@@ -18,11 +18,13 @@ import {
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import {
   BusinessType,
+  DeliveryConfig,
   DietaryType,
   PaymentSettings,
   ProductVariant,
   ServiceConfig,
   StoreCoupon,
+  StoreOrderStatus,
   TrackingConfig,
 } from '@/lib/types';
 
@@ -412,6 +414,8 @@ export interface UpdateStoreSettingsInput {
   serviceConfig?: ServiceConfig;
   paymentSettings?: PaymentSettings;
   coupons?: StoreCoupon[];
+  deliveryConfig?: DeliveryConfig;
+  trustBadges?: string[];
   customDomain?: string | null;
   trackingConfig?: TrackingConfig;
 }
@@ -520,6 +524,20 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
         .filter((c) => c.code.length >= 2 && c.value > 0)
     : store.coupons || [];
 
+  const cleanDeliveryConfig: DeliveryConfig = input.deliveryConfig
+    ? {
+        flat_fee: Math.max(0, Math.round(Number(input.deliveryConfig.flat_fee) || 0)),
+        free_above:
+          input.deliveryConfig.free_above && Number(input.deliveryConfig.free_above) > 0
+            ? Math.round(Number(input.deliveryConfig.free_above))
+            : null,
+      }
+    : store.delivery_config || { flat_fee: 0, free_above: null };
+
+  const cleanTrustBadges = input.trustBadges
+    ? Array.from(new Set(input.trustBadges.map((b) => b.trim()).filter(Boolean))).slice(0, 5)
+    : store.trust_badges || [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('stores')
@@ -534,6 +552,8 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       service_config: input.serviceConfig || store.service_config,
       payment_settings: nextPaymentSettings,
       coupons: cleanCoupons,
+      delivery_config: cleanDeliveryConfig,
+      trust_badges: cleanTrustBadges,
       custom_domain: nextCustomDomain,
       tracking_config: nextTrackingConfig,
     })
@@ -560,6 +580,29 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
   revalidatePath('/dashboard/settings');
   revalidatePath('/dashboard/qr');
   return { store: data };
+}
+
+export async function updateOrderStatusAction(orderId: string, status: StoreOrderStatus) {
+  const { user, store } = await getDashboardContext();
+  if (!user || !store) {
+    return { error: 'Unauthorized' };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('store_orders')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', orderId)
+    .eq('store_id', store.id)
+    .select('*')
+    .single();
+
+  if (error) {
+    return { error: error.message || 'Could not update order status.' };
+  }
+
+  revalidatePath('/dashboard/orders');
+  return { order: data };
 }
 
 export async function signOutAction() {

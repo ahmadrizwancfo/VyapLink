@@ -14,6 +14,7 @@ interface ProductCardProps {
   allProducts?: Product[];
   onAddToCart: (product: Product, variant?: ProductVariant) => void;
   onUpdateQuantity?: (productId: string, variantLabel: string | undefined, delta: number) => void;
+  onOpenQuickView?: (product: Product) => void;
 }
 
 export function ProductCard({
@@ -24,6 +25,7 @@ export function ProductCard({
   allProducts = [],
   onAddToCart,
   onUpdateQuantity,
+  onOpenQuickView,
 }: ProductCardProps) {
   const hasVariants = product.variants && product.variants.length > 0;
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(
@@ -76,9 +78,13 @@ export function ProductCard({
             )}
           </div>
 
-          <h3 className="font-semibold text-sm leading-snug text-store-text">
+          <button
+            type="button"
+            onClick={() => onOpenQuickView?.(product)}
+            className="text-left font-semibold text-sm leading-snug text-store-text hover:underline focus:outline-none"
+          >
             {product.name}
-          </h3>
+          </button>
 
           {product.description && (
             <p className="text-xs text-store-muted line-clamp-2 mt-1 leading-relaxed">
@@ -166,7 +172,12 @@ export function ProductCard({
 
       {/* Product Image Thumbnail */}
       {product.image_url && (
-        <div className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-store-surface-warm border border-store-border/60">
+        <button
+          type="button"
+          onClick={() => onOpenQuickView?.(product)}
+          aria-label={`View ${product.name}`}
+          className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-store-surface-warm border border-store-border/60 cursor-pointer"
+        >
           <Image
             src={product.image_url}
             alt={product.name}
@@ -174,7 +185,7 @@ export function ProductCard({
             sizes="96px"
             className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
-        </div>
+        </button>
       )}
       </div>
 

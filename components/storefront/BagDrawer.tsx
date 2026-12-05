@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { Store, CartItem, StoreCoupon } from '@/lib/types';
 import { buildWhatsAppDispatch, CheckoutDetails } from '@/lib/whatsapp';
 import { copyTextSafe } from '@/lib/clipboard';
-import { calculateCouponDiscount, getStorePlanStatus } from '@/lib/store-utils';
+import {
+  calculateCouponDiscount,
+  calculateDeliveryFee,
+  getStorePlanStatus,
+} from '@/lib/store-utils';
 import {
   MessageCircle,
   Copy,
@@ -15,6 +19,7 @@ import {
   MapPin,
   Smartphone,
   Tag,
+  Truck,
   X,
 } from 'lucide-react';
 
@@ -66,7 +71,21 @@ export function BagDrawer({
   const activeCoupons = (store.coupons || []).filter((c) => c.is_active);
   const subtotalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discountAmount = calculateCouponDiscount(subtotalAmount, appliedCoupon);
-  const totalAmount = Math.max(0, subtotalAmount - discountAmount);
+  const discountedSubtotal = Math.max(0, subtotalAmount - discountAmount);
+  const deliveryFee = calculateDeliveryFee(
+    discountedSubtotal,
+    store.delivery_config,
+    fulfillmentType
+  );
+  const freeAbove =
+    store.delivery_config?.free_above && store.delivery_config.free_above > 0
+      ? Number(store.delivery_config.free_above)
+      : null;
+  const amountForFreeDelivery =
+    freeAbove && (fulfillmentType === 'delivery' || fulfillmentType === 'home_visit')
+      ? Math.max(0, freeAbove - discountedSubtotal)
+      : 0;
+  const totalAmount = discountedSubtotal + deliveryFee;
   const totalDuration = items.reduce((sum, item) => sum + (item.durationMins || 0) * item.quantity, 0);
   const isPaused = Boolean(store.service_config?.is_paused);
   const upiId = store.payment_settings?.mode === 'upi' ? store.payment_settings.upi_id?.trim() : null;
@@ -203,6 +222,7 @@ export function BagDrawer({
       customerNote: customerNote.trim(),
       couponCode: appliedCoupon?.code,
       discountAmount: discountAmount > 0 ? discountAmount : undefined,
+      deliveryFee: deliveryFee > 0 ? deliveryFee : undefined,
     };
 
     const dispatch = buildWhatsAppDispatch(store, items, details);
@@ -234,10 +254,10 @@ export function BagDrawer({
       }
     }
 
-    // Fire-and-forget non-blocking telemetry via sendBeacon
+    // Fire-and-forget non-blocking telemetry + order log via sendBeacon
     if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       try {
-        const payload = JSON.stringify({
+        const eventPayload = JSON.stringify({
           storeId: store.id,
           eventType: 'whatsapp_order',
           meta: {
@@ -246,8 +266,30 @@ export function BagDrawer({
             businessType: store.business_type,
           },
         });
-        const blob = new Blob([payload], { type: 'application/json' });
-        navigator.sendBeacon('/api/events', blob);
+        navigator.sendBeacon(
+          '/api/events',
+          new Blob([eventPayload], { type: 'application/json' })
+        );
+
+        const orderPayload = JSON.stringify({
+          storeId: store.id,
+          orderRef: dispatch.orderRef,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          fulfillmentType,
+          address: address.trim(),
+          customerNote: customerNote.trim(),
+          items,
+          subtotal: subtotalAmount,
+          discountAmount,
+          deliveryFee,
+          totalAmount,
+          couponCode: appliedCoupon?.code || null,
+        });
+        navigator.sendBeacon(
+          '/api/orders',
+          new Blob([orderPayload], { type: 'application/json' })
+        );
       } catch (err) {
         console.warn('sendBeacon failed:', err);
       }
@@ -268,6 +310,7 @@ export function BagDrawer({
       customerNote: customerNote.trim(),
       couponCode: appliedCoupon?.code,
       discountAmount: discountAmount > 0 ? discountAmount : undefined,
+      deliveryFee: deliveryFee > 0 ? deliveryFee : undefined,
     };
 
     const dispatch = buildWhatsAppDispatch(store, items, details);
@@ -589,20 +632,48 @@ export function BagDrawer({
                 </div>
               )}
 
+              {/* Free Delivery Progress Bar */}
+              {freeAbove &&
+                (store.delivery_config?.flat_fee || 0) > 0 &&
+                (fulfillmentType === 'delivery' || fulfillmentType === 'home_visit') && (
+                  <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-950 flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
+                    {amountForFreeDelivery > 0 ? (
+                      <span>
+                        Add <strong className="font-price">₹{amountForFreeDelivery.toLocaleString('en-IN')}</strong> more for{' '}
+                        <strong>FREE delivery!</strong>
+                      </span>
+                    ) : (
+                      <span className="font-bold text-emerald-800">
+                        You unlocked FREE delivery!
+                      </span>
+                    )}
+                  </div>
+                )}
+
               {/* Price Breakdown */}
               <div className="pt-2 border-t border-store-border space-y-1">
-                {discountAmount > 0 && (
-                  <>
-                    <div className="flex items-center justify-between text-xs text-store-muted font-semibold">
-                      <span>Subtotal</span>
-                      <span className="font-price">₹{subtotalAmount.toLocaleString('en-IN')}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-emerald-700 font-bold">
-                      <span>Coupon ({appliedCoupon?.code})</span>
-                      <span className="font-price">-₹{discountAmount.toLocaleString('en-IN')}</span>
-                    </div>
-                  </>
+                {(discountAmount > 0 || deliveryFee > 0) && (
+                  <div className="flex items-center justify-between text-xs text-store-muted font-semibold">
+                    <span>Subtotal</span>
+                    <span className="font-price">₹{subtotalAmount.toLocaleString('en-IN')}</span>
+                  </div>
                 )}
+                {discountAmount > 0 && (
+                  <div className="flex items-center justify-between text-xs text-emerald-700 font-bold">
+                    <span>Coupon ({appliedCoupon?.code})</span>
+                    <span className="font-price">-₹{discountAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                {(fulfillmentType === 'delivery' || fulfillmentType === 'home_visit') &&
+                  (store.delivery_config?.flat_fee || 0) > 0 && (
+                    <div className="flex items-center justify-between text-xs text-store-muted font-semibold">
+                      <span>Delivery Fee</span>
+                      <span className="font-price">
+                        {deliveryFee > 0 ? `₹${deliveryFee.toLocaleString('en-IN')}` : 'FREE'}
+                      </span>
+                    </div>
+                  )}
                 <div className="flex items-baseline justify-between">
                   <span className="font-bold text-sm text-store-muted">Total Payable:</span>
                   <span className="font-price font-bold text-xl text-store-text">

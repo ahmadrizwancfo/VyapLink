@@ -33,6 +33,33 @@ export interface TrackingConfig {
   ga4_id?: string | null;
 }
 
+export interface DeliveryConfig {
+  flat_fee: number;
+  free_above?: number | null;
+}
+
+export type StoreOrderStatus = 'new' | 'confirmed' | 'completed' | 'cancelled';
+
+export interface StoreOrder {
+  id: string;
+  store_id: string;
+  order_ref: string;
+  customer_name: string;
+  customer_phone: string;
+  fulfillment_type: string;
+  address?: string | null;
+  customer_note?: string | null;
+  items: CartItem[];
+  subtotal: number;
+  discount_amount: number;
+  delivery_fee: number;
+  total_amount: number;
+  coupon_code?: string | null;
+  status: StoreOrderStatus;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Store {
   id: string;
   owner_id: string | null;
@@ -48,6 +75,8 @@ export interface Store {
   service_config: ServiceConfig;
   payment_settings: PaymentSettings;
   coupons?: StoreCoupon[];
+  delivery_config?: DeliveryConfig;
+  trust_badges?: string[];
   custom_domain?: string | null;
   tracking_config?: TrackingConfig;
   plan: StorePlan;

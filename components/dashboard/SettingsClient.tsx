@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Store, ServiceConfig, StoreCoupon } from '@/lib/types';
-import { ACCENT_PRESETS } from '@/lib/constants';
+import { ACCENT_PRESETS, TRUST_BADGE_PRESETS } from '@/lib/constants';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { CompressedImageResult } from '@/lib/image-compressor';
 import { createClient } from '@/lib/supabase/client';
@@ -16,9 +16,11 @@ import {
   PauseCircle,
   Plus,
   Save,
+  ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
+  Truck,
 } from 'lucide-react';
 
 interface SettingsClientProps {
@@ -58,6 +60,13 @@ export function SettingsClient({ store }: SettingsClientProps) {
   const [customDomain, setCustomDomain] = useState(store.custom_domain || '');
   const [metaPixelId, setMetaPixelId] = useState(store.tracking_config?.meta_pixel_id || '');
   const [ga4Id, setGa4Id] = useState(store.tracking_config?.ga4_id || '');
+  const [flatDeliveryFee, setFlatDeliveryFee] = useState(
+    store.delivery_config?.flat_fee ? String(store.delivery_config.flat_fee) : ''
+  );
+  const [freeDeliveryAbove, setFreeDeliveryAbove] = useState(
+    store.delivery_config?.free_above ? String(store.delivery_config.free_above) : ''
+  );
+  const [trustBadges, setTrustBadges] = useState<string[]>(store.trust_badges || []);
   const [coupons, setCoupons] = useState<StoreCoupon[]>(store.coupons || []);
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponType, setNewCouponType] = useState<'flat' | 'percent'>('flat');
@@ -88,6 +97,12 @@ export function SettingsClient({ store }: SettingsClientProps) {
         : [...prev.modes, mode];
       return { ...prev, modes: nextModes.length > 0 ? nextModes : [mode] };
     });
+  };
+
+  const toggleTrustBadge = (badge: string) => {
+    setTrustBadges((prev) =>
+      prev.includes(badge) ? prev.filter((b) => b !== badge) : [...prev, badge].slice(0, 5)
+    );
   };
 
   const addCoupon = () => {
@@ -179,6 +194,12 @@ export function SettingsClient({ store }: SettingsClientProps) {
           cashfree_app_id: cashfreeAppId.trim() || null,
         },
         coupons,
+        deliveryConfig: {
+          flat_fee: Math.max(0, Number(flatDeliveryFee) || 0),
+          free_above:
+            Number(freeDeliveryAbove) > 0 ? Math.round(Number(freeDeliveryAbove)) : null,
+        },
+        trustBadges,
         customDomain: customDomain.trim() || null,
         trackingConfig: {
           meta_pixel_id: metaPixelId.trim() || null,
@@ -725,6 +746,86 @@ export function SettingsClient({ store }: SettingsClientProps) {
               ))}
             </div>
           )}
+        </div>
+
+        {/* Delivery Fee & Free Shipping Threshold */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3">
+          <div className="flex items-center gap-2">
+            <Truck className="w-4 h-4 text-dash-primary" />
+            <div>
+              <h2 className="font-bold text-sm text-dash-text">Delivery Fee &amp; Free Shipping</h2>
+              <p className="text-[11px] text-dash-muted">
+                Show buyers a &ldquo;Free delivery above ₹X&rdquo; progress bar in their bag.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Flat Delivery Fee (₹)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="0 (Free)"
+                value={flatDeliveryFee}
+                onChange={(e) => setFlatDeliveryFee(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Free Delivery Above (₹)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="e.g. 999 (Optional)"
+                value={freeDeliveryAbove}
+                onChange={(e) => setFreeDeliveryAbove(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Storefront Trust Badges */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div>
+              <h2 className="font-bold text-sm text-dash-text">Storefront Trust Badges</h2>
+              <p className="text-[11px] text-dash-muted">
+                Pick badges shown under your shop header to boost prepaid UPI confidence.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {TRUST_BADGE_PRESETS.map((badge) => {
+              const active = trustBadges.includes(badge);
+              return (
+                <button
+                  key={badge}
+                  type="button"
+                  onClick={() => toggleTrustBadge(badge)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    active
+                      ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                      : 'bg-dash-bg border-dash-border text-dash-muted hover:text-dash-text'
+                  }`}
+                >
+                  {active ? '✓ ' : '+ '}
+                  {badge}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {error && (
