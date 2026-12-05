@@ -362,7 +362,7 @@ export async function toggleProductAvailabilityAction(productId: string, isAvail
     if (error.message?.includes('Free plan limit reached')) {
       return {
         error:
-          'Free plan limit reached (5 active items max). Pause another item or upgrade to Pro.',
+          'Free plan limit reached (20 active items max). Pause another item or upgrade to Pro.',
         code: 'FREE_LIMIT_REACHED',
       };
     }

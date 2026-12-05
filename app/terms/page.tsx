@@ -48,7 +48,7 @@ export default function TermsPage() {
         <section className="space-y-3 text-sm leading-relaxed text-brand-muted">
           <h2 className="text-base font-bold text-brand-text">2. Zero Commission &amp; Plans</h2>
           <p>
-            VyapLink charges 0% commission on orders. Starter plans are free for up to 5 active
+            VyapLink charges 0% commission on orders. Starter plans are free for up to 20 active
             products. Shop Pro (₹199/month or ₹1,999/year) starts with a 14-day free trial and
             unlocks unlimited products, custom QR cards, and watermark removal.
           </p>

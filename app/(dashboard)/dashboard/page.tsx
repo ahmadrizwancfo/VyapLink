@@ -14,6 +14,7 @@ import {
   PackagePlus,
   QrCode,
   ArrowRight,
+  Zap,
 } from 'lucide-react';
 
 export default async function DashboardOverviewPage() {
@@ -169,7 +170,7 @@ export default async function DashboardOverviewPage() {
       </div>
 
       {/* Quick Operational Actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         <Link
           href="/dashboard/products"
           className="p-4 bg-dash-card rounded-2xl border border-dash-border hover:border-dash-primary/50 transition-all flex items-center justify-between group"
@@ -184,6 +185,22 @@ export default async function DashboardOverviewPage() {
                 {activeProductCount || 0} active items{' '}
                 {planStatus.maxActiveProducts ? `/ ${planStatus.maxActiveProducts} max` : '(Unlimited)'}
               </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-dash-muted group-hover:text-dash-primary transition-colors" />
+        </Link>
+
+        <Link
+          href="/dashboard/fast-edit"
+          className="p-4 bg-dash-card rounded-2xl border border-dash-border hover:border-dash-primary/50 transition-all flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+              <Zap className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="font-bold text-sm text-dash-text">Fast Edit</h3>
+              <p className="text-xs text-dash-muted">Bulk edit prices, names &amp; photos</p>
             </div>
           </div>
           <ArrowRight className="w-4 h-4 text-dash-muted group-hover:text-dash-primary transition-colors" />

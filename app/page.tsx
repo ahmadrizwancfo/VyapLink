@@ -327,7 +327,7 @@ export default function LandingPage() {
                 <ul className="mt-7 space-y-3 text-xs sm:text-sm text-brand-text">
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />
-                    <span>Up to 5 active products</span>
+                    <span>Up to 20 active products</span>
                   </li>
                   <li className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-brand-emerald shrink-0" aria-hidden="true" />

@@ -126,12 +126,12 @@ export function DashboardShell({ store, children }: DashboardShellProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors ${
+              className={`flex flex-col items-center gap-1 px-2 py-1 rounded-xl transition-colors ${
                 isActive ? 'text-dash-primary font-bold' : 'text-dash-muted font-medium'
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[11px]">{item.label}</span>
+              <span className="text-[10px] sm:text-[11px] whitespace-nowrap">{item.label}</span>
             </Link>
           );
         })}

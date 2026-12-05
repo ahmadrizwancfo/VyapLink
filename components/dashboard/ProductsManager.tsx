@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Store, Product, DietaryType, ProductVariant } from '@/lib/types';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { CompressedImageResult } from '@/lib/image-compressor';
@@ -23,6 +24,7 @@ import {
   Sparkles,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react';
 
 interface ProductsManagerProps {
@@ -245,14 +247,24 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-dash-text text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add {isService ? 'Service' : 'Item'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/fast-edit"
+            className="px-3 py-2.5 rounded-xl bg-dash-card border border-dash-border text-dash-text text-xs font-bold flex items-center gap-1.5 hover:bg-dash-bg transition-all"
+          >
+            <Zap className="w-3.5 h-3.5 text-dash-primary" />
+            <span>Fast Edit</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="px-4 py-2.5 rounded-xl bg-dash-text text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition-all shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add {isService ? 'Service' : 'Item'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Limit Alert Banner */}
