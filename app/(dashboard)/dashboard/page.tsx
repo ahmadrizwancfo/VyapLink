@@ -5,6 +5,7 @@ import { getDashboardContext } from '@/lib/dashboard-auth';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { BioLinkCard } from '@/components/dashboard/BioLinkCard';
+import { CartItem } from '@/lib/types';
 import {
   CheckCircle2,
   Circle,
@@ -37,14 +38,39 @@ export default async function DashboardOverviewPage() {
     eventsQuery = eventsQuery.gte('created_at', sevenDaysAgo);
   }
 
-  const [{ data: events }, { count: activeProductCount }] = await Promise.all([
-    eventsQuery,
-    supabase
-      .from('products')
-      .select('*', { count: 'exact', head: true })
-      .eq('store_id', store.id)
-      .eq('is_available', true),
-  ]);
+  const [{ data: events }, { count: activeProductCount }, { data: recentOrders }] =
+    await Promise.all([
+      eventsQuery,
+      supabase
+        .from('products')
+        .select('*', { count: 'exact', head: true })
+        .eq('store_id', store.id)
+        .eq('is_available', true),
+      supabase
+        .from('store_orders')
+        .select('items, status')
+        .eq('store_id', store.id)
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(200),
+    ]);
+
+  const itemStats = new Map<string, { name: string; qty: number; revenue: number }>();
+  (recentOrders || []).forEach((ord) => {
+    const ordItems = (ord.items || []) as CartItem[];
+    ordItems.forEach((item) => {
+      const key = item.productName || item.productId;
+      const cur = itemStats.get(key) || { name: item.productName, qty: 0, revenue: 0 };
+      const qty = Math.max(1, Number(item.quantity) || 1);
+      cur.qty += qty;
+      cur.revenue += (Number(item.price) || 0) * qty;
+      itemStats.set(key, cur);
+    });
+  });
+
+  const topOrderedItems = Array.from(itemStats.values())
+    .sort((a, b) => b.qty - a.qty)
+    .slice(0, 5);
 
   let pageViews = 0;
   let whatsappOrders = 0;
@@ -221,6 +247,44 @@ export default async function DashboardOverviewPage() {
           </div>
           <ArrowRight className="w-4 h-4 text-dash-muted group-hover:text-dash-primary transition-colors" />
         </Link>
+      </div>
+
+      {/* Top 5 Ordered Items */}
+      <div className="p-4 sm:p-5 bg-dash-card rounded-2xl border border-dash-border space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold text-sm text-dash-text">Top 5 Ordered Items</h2>
+          <Link
+            href="/dashboard/orders"
+            className="text-xs font-bold text-dash-primary hover:underline"
+          >
+            View All Orders →
+          </Link>
+        </div>
+
+        {topOrderedItems.length === 0 ? (
+          <p className="text-xs text-dash-muted py-2">
+            No orders logged yet. Once buyers place orders on vyaplink.in/{store.slug}, your bestsellers will appear here.
+          </p>
+        ) : (
+          <div className="divide-y divide-dash-border/60">
+            {topOrderedItems.map((item, idx) => (
+              <div key={item.name} className="py-2 flex items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-5 h-5 rounded-full bg-dash-bg border border-dash-border text-[10px] font-extrabold text-dash-muted flex items-center justify-center shrink-0">
+                    {idx + 1}
+                  </span>
+                  <span className="font-semibold text-dash-text truncate">{item.name}</span>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-bold text-dash-text">{item.qty} sold</span>
+                  <span className="text-dash-muted ml-2 font-price">
+                    (₹{Math.round(item.revenue).toLocaleString('en-IN')})
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

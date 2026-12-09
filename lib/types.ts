@@ -39,7 +39,7 @@ export interface DeliveryConfig {
   min_order_amount?: number | null;
 }
 
-export type StoreOrderStatus = 'new' | 'confirmed' | 'completed' | 'cancelled';
+export type StoreOrderStatus = 'new' | 'confirmed' | 'dispatched' | 'completed' | 'cancelled';
 
 export interface StoreOrder {
   id: string;

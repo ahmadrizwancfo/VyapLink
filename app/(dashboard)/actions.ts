@@ -628,6 +628,119 @@ export async function updateOrderStatusAction(orderId: string, status: StoreOrde
   return { order: data };
 }
 
+export async function reorderProductsAction(orderedIds: string[]) {
+  const { user, store } = await getDashboardContext();
+  if (!user || !store) {
+    return { error: 'Unauthorized' };
+  }
+
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return { error: 'No items to reorder.' };
+  }
+
+  const supabase = await createClient();
+  const updates = orderedIds.map((id, index) =>
+    supabase
+      .from('products')
+      .update({ sort_order: index })
+      .eq('id', id)
+      .eq('store_id', store.id)
+  );
+
+  const results = await Promise.all(updates);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    return { error: failed.error.message || 'Could not reorder items.' };
+  }
+
+  revalidateTag(`store-${store.slug}`);
+  revalidatePath('/dashboard/products');
+  revalidatePath('/dashboard/fast-edit');
+  return { success: true };
+}
+
+export async function bulkImportProductsAction(
+  items: Array<{ name: string; price: number; category?: string }>
+) {
+  const { user, store } = await getDashboardContext();
+  if (!user || !store) {
+    return { error: 'Unauthorized', code: 'UNAUTHORIZED' };
+  }
+
+  const validItems = items
+    .map((item) => ({
+      name: item.name.trim(),
+      price: Number(item.price),
+      category: item.category?.trim() || 'General',
+    }))
+    .filter((item) => item.name.length > 0 && Number.isFinite(item.price) && item.price >= 0);
+
+  if (validItems.length === 0) {
+    return { error: 'No valid products found. Use format: Product Name, Price, Category' };
+  }
+
+  const supabase = await createClient();
+  const planStatus = getStorePlanStatus(store);
+
+  if (!planStatus.isProActive) {
+    const { count } = await supabase
+      .from('products')
+      .select('*', { count: 'exact', head: true })
+      .eq('store_id', store.id)
+      .eq('is_available', true);
+
+    const existingActive = count || 0;
+    if (existingActive + validItems.length > 20) {
+      return {
+        error: `Free plan allows up to 20 active products (you have ${existingActive}, trying to import ${validItems.length}). Upgrade to Shop Pro (₹199/mo) for unlimited products.`,
+        code: 'FREE_LIMIT_REACHED',
+      };
+    }
+  }
+
+  const { data: maxOrderRow } = await supabase
+    .from('products')
+    .select('sort_order')
+    .eq('store_id', store.id)
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const baseOrder = (maxOrderRow?.sort_order ?? -1) + 1;
+
+  const { data: inserted, error } = await supabase
+    .from('products')
+    .insert(
+      validItems.map((item, idx) => ({
+        store_id: store.id,
+        name: item.name.slice(0, 120),
+        price: item.price,
+        category: item.category.slice(0, 60),
+        dietary_type: store.business_type === 'food' ? 'veg' : null,
+        is_available: true,
+        sort_order: baseOrder + idx,
+      }))
+    )
+    .select('*');
+
+  if (error) {
+    if (error.message?.includes('Free plan limit reached')) {
+      return {
+        error:
+          'Free plan limit reached (20 active items max). Upgrade to Shop Pro (₹199/mo) for unlimited items.',
+        code: 'FREE_LIMIT_REACHED',
+      };
+    }
+    return { error: error.message || 'Bulk import failed.' };
+  }
+
+  revalidateTag(`store-${store.slug}`);
+  revalidatePath('/dashboard/products');
+  revalidatePath('/dashboard/fast-edit');
+  revalidatePath('/dashboard');
+  return { products: inserted || [] };
+}
+
 export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();

@@ -4,18 +4,22 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Store, Product, DietaryType, ProductVariant } from '@/lib/types';
-import { getStorePlanStatus } from '@/lib/store-utils';
+import { getStorePlanStatus, parseBulkImportLines } from '@/lib/store-utils';
 import { compressImageClient, CompressedImageResult } from '@/lib/image-compressor';
 import { createClient } from '@/lib/supabase/client';
 import {
   upsertProductAction,
   toggleProductAvailabilityAction,
   deleteProductAction,
+  reorderProductsAction,
+  bulkImportProductsAction,
 } from '@/app/(dashboard)/actions';
 import { FssaiBadge } from '@/components/storefront/FssaiBadge';
 import { ImageUploadField } from './ImageUploadField';
 import { UpgradeModal } from './UpgradeModal';
 import {
+  ArrowDown,
+  ArrowUp,
   Clock,
   Edit3,
   ImagePlus,
@@ -24,6 +28,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  Upload,
   X,
   Zap,
 } from 'lucide-react';
@@ -61,6 +66,10 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
   const [saving, setSaving] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [formError, setFormError] = useState('');
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+  const [bulkImporting, setBulkImporting] = useState(false);
+  const [bulkError, setBulkError] = useState('');
 
   const planStatus = getStorePlanStatus(store);
   const activeCount = products.filter((p) => p.is_available).length;
@@ -274,6 +283,48 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     }
   };
 
+  const handleMove = async (index: number, delta: -1 | 1) => {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= products.length) return;
+    const next = [...products];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    setProducts(next);
+    await reorderProductsAction(next.map((p) => p.id));
+  };
+
+  const handleBulkImport = async () => {
+    setBulkError('');
+    const parsed = parseBulkImportLines(bulkText);
+    if (parsed.length === 0) {
+      setBulkError('Add at least one line like: Chocolate Cake, 850, Cakes');
+      return;
+    }
+    setBulkImporting(true);
+    try {
+      const res = await bulkImportProductsAction(parsed);
+      if (res.error) {
+        if (res.code === 'FREE_LIMIT_REACHED') {
+          setBulkOpen(false);
+          setLimitNotice(res.error);
+          setUpgradeOpen(true);
+        } else {
+          setBulkError(res.error);
+        }
+        return;
+      }
+      if (res.products) {
+        setProducts((prev) => [...prev, ...(res.products as Product[])]);
+      }
+      setBulkText('');
+      setBulkOpen(false);
+    } catch {
+      setBulkError('Failed to import products. Please try again.');
+    } finally {
+      setBulkImporting(false);
+    }
+  };
+
   const addVariantRow = () => {
     setVariants((prev) => [...prev, { label: '', price: Number(price) || 0 }]);
   };
@@ -293,7 +344,19 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setBulkError('');
+              setBulkOpen(true);
+            }}
+            className="px-3 py-2.5 rounded-xl bg-dash-card border border-dash-border text-dash-text text-xs font-bold flex items-center gap-1.5 hover:bg-dash-bg transition-all"
+          >
+            <Upload className="w-3.5 h-3.5 text-dash-muted" />
+            <span>Bulk Import</span>
+          </button>
+
           <Link
             href="/dashboard/fast-edit"
             className="px-3 py-2.5 rounded-xl bg-dash-card border border-dash-border text-dash-text text-xs font-bold flex items-center gap-1.5 hover:bg-dash-bg transition-all"
@@ -350,7 +413,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
         </div>
       ) : (
         <div className="space-y-2.5">
-          {products.map((product) => (
+          {products.map((product, index) => (
             <div
               key={product.id}
               className={`p-3.5 bg-dash-card border rounded-2xl flex items-center gap-3.5 transition-all ${
@@ -412,7 +475,26 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => handleMove(index, -1)}
+                  aria-label={`Move ${product.name} up`}
+                  className="p-1.5 rounded-lg text-dash-muted hover:text-dash-text hover:bg-slate-100 disabled:opacity-30 transition-colors"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={index === products.length - 1}
+                  onClick={() => handleMove(index, 1)}
+                  aria-label={`Move ${product.name} down`}
+                  className="p-1.5 rounded-lg text-dash-muted hover:text-dash-text hover:bg-slate-100 disabled:opacity-30 transition-colors"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+
                 {/* Availability Switch */}
                 <button
                   type="button"
@@ -853,6 +935,86 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                 <span>{editingId ? 'Save Changes' : 'Save Item'}</span>
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Paste / CSV Import Modal */}
+      {bulkOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs">
+          <div className="fixed inset-0" onClick={() => setBulkOpen(false)} />
+          <div className="relative z-10 w-full max-w-lg max-h-[85dvh] bg-dash-card rounded-t-mobile-drawer sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden pb-safe">
+            <div className="px-5 py-4 border-b border-dash-border flex items-center justify-between">
+              <div>
+                <h2 className="font-bold text-base text-dash-text">Bulk Import Items</h2>
+                <p className="text-[11px] text-dash-muted">
+                  Paste lines or upload a CSV: Name, Price, Category
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkOpen(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-dash-muted hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 overflow-y-auto">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-dash-muted">
+                  Example: Chocolate Cake, 850, Cakes
+                </span>
+                <label className="px-2.5 py-1 rounded-lg bg-dash-bg border border-dash-border text-[11px] font-bold text-dash-text cursor-pointer hover:border-dash-primary">
+                  Upload .CSV
+                  <input
+                    type="file"
+                    accept=".csv,text/csv,text/plain"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const text = await file.text();
+                      setBulkText(text);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              </div>
+
+              <textarea
+                rows={7}
+                placeholder={'Chocolate Truffle Cake, 850, Cakes\nRed Velvet Cupcake Box, 450, Cupcakes'}
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text font-mono focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+
+              <p className="text-[11px] text-dash-muted">
+                Detected:{' '}
+                <strong className="text-dash-text">
+                  {parseBulkImportLines(bulkText).length}
+                </strong>{' '}
+                valid items
+              </p>
+
+              {bulkError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                  {bulkError}
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={bulkImporting}
+                onClick={handleBulkImport}
+                className="w-full py-3.5 px-4 rounded-xl bg-dash-text text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {bulkImporting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Import Items</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

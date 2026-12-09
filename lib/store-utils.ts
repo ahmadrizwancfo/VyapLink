@@ -99,6 +99,40 @@ export function calculateDeliveryFee(
   return Math.round(flatFee);
 }
 
+export interface BulkImportRow {
+  name: string;
+  price: number;
+  category: string;
+}
+
+export function parseBulkImportLines(raw: string): BulkImportRow[] {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const parsed: BulkImportRow[] = [];
+  for (const line of lines) {
+    const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+    if (parts.length < 2) continue;
+
+    const cleanName = parts[0].replace(/^["']|["']$/g, '').trim();
+    const rawPrice = parts[1].replace(/^["']|["']$/g, '').replace(/[₹,\s]/g, '').trim();
+    const cleanCategory = (parts[2] || '').replace(/^["']|["']$/g, '').trim() || 'General';
+
+    if (!cleanName || /^name$/i.test(cleanName)) continue;
+    const price = Number(rawPrice);
+    if (!Number.isFinite(price) || price < 0) continue;
+
+    parsed.push({
+      name: cleanName.slice(0, 120),
+      price: Math.round(price * 100) / 100,
+      category: cleanCategory.slice(0, 60),
+    });
+  }
+  return parsed;
+}
+
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

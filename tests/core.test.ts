@@ -14,7 +14,12 @@ import {
   normalizeCustomDomain,
   isValidCustomDomain,
 } from '../lib/constants';
-import { getStorePlanStatus, calculateCouponDiscount, calculateDeliveryFee } from '../lib/store-utils';
+import {
+  getStorePlanStatus,
+  calculateCouponDiscount,
+  calculateDeliveryFee,
+  parseBulkImportLines,
+} from '../lib/store-utils';
 import { normalizeIndianPhone, buildWhatsAppDispatch, formatOrderReceipt } from '../lib/whatsapp';
 import { Store, CartItem } from '../lib/types';
 
@@ -239,4 +244,19 @@ test('calculateDeliveryFee applies flat fee, free threshold, and pickup exemptio
   assert.equal(calculateDeliveryFee(999, cfg, 'delivery'), 0);
   assert.equal(calculateDeliveryFee(500, cfg, 'pickup'), 0);
   assert.equal(calculateDeliveryFee(500, cfg, 'studio'), 0);
+});
+
+test('parseBulkImportLines parses CSV and pasted product lines cleanly', () => {
+  const raw = `
+Name, Price, Category
+Chocolate Truffle Cake, ₹850, Cakes
+"Red Velvet Cupcake", 450
+Invalid Line Without Price
+Sourdough Loaf, 280, Breads
+`;
+  const parsed = parseBulkImportLines(raw);
+  assert.equal(parsed.length, 3);
+  assert.deepEqual(parsed[0], { name: 'Chocolate Truffle Cake', price: 850, category: 'Cakes' });
+  assert.deepEqual(parsed[1], { name: 'Red Velvet Cupcake', price: 450, category: 'General' });
+  assert.deepEqual(parsed[2], { name: 'Sourdough Loaf', price: 280, category: 'Breads' });
 });

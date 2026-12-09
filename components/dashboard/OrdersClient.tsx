@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Store, StoreOrder, StoreOrderStatus } from '@/lib/types';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { updateOrderStatusAction } from '@/app/(dashboard)/actions';
-import { ClipboardList, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { ClipboardList, Download, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react';
 
 interface OrdersClientProps {
   store: Store;
@@ -15,6 +15,7 @@ const STATUS_FILTERS: Array<{ id: 'all' | StoreOrderStatus; label: string }> = [
   { id: 'all', label: 'All' },
   { id: 'new', label: 'New' },
   { id: 'confirmed', label: 'Confirmed' },
+  { id: 'dispatched', label: 'Dispatched' },
   { id: 'completed', label: 'Completed' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
@@ -22,6 +23,7 @@ const STATUS_FILTERS: Array<{ id: 'all' | StoreOrderStatus; label: string }> = [
 const STATUS_BADGE: Record<StoreOrderStatus, string> = {
   new: 'bg-amber-50 border-amber-300 text-amber-800',
   confirmed: 'bg-indigo-50 border-indigo-300 text-indigo-800',
+  dispatched: 'bg-sky-50 border-sky-300 text-sky-800',
   completed: 'bg-emerald-50 border-emerald-300 text-emerald-800',
   cancelled: 'bg-slate-100 border-slate-300 text-slate-600',
 };
@@ -47,14 +49,66 @@ export function OrdersClient({ store, initialOrders }: OrdersClientProps) {
   const buildCustomerWhatsAppReply = (order: StoreOrder) => {
     const phone = normalizeIndianPhone(order.customer_phone);
     const statusText =
-      order.status === 'completed'
-        ? `has been dispatched / completed! Thank you for shopping with ${store.name}.`
+      order.status === 'dispatched'
+        ? `has been dispatched and is on its way!`
+        : order.status === 'completed'
+        ? `has been delivered / completed! Thank you for shopping with ${store.name}.`
         : order.status === 'cancelled'
         ? `has been cancelled. Please reply if you have any questions.`
-        : `for ₹${Number(order.total_amount).toLocaleString('en-IN')} is confirmed! We will keep you updated here.`;
+        : `for ₹${Number(order.total_amount).toLocaleString('en-IN')} is confirmed!`;
 
-    const msg = `Hi ${order.customer_name}! 👋\n\nYour order *#${order.order_ref}* at *${store.name}* ${statusText}\n\nStore: vyaplink.in/${store.slug}`;
+    const trackUrl = `https://vyaplink.in/${store.slug}/track?ref=${encodeURIComponent(order.order_ref)}`;
+    const msg = `Hi ${order.customer_name}! 👋\n\nYour order *#${order.order_ref}* at *${store.name}* ${statusText}\n\nTrack live status: ${trackUrl}`;
     return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleExportCsv = () => {
+    const escapeCell = (val: unknown) => {
+      const str = String(val ?? '').replace(/"/g, '""');
+      return `"${str}"`;
+    };
+    const headers = [
+      'Order Ref',
+      'Date',
+      'Customer',
+      'Phone',
+      'Fulfillment',
+      'Items',
+      'Subtotal',
+      'Discount',
+      'Delivery Fee',
+      'Total',
+      'Coupon',
+      'Status',
+    ];
+    const csvRows = [
+      headers.map(escapeCell).join(','),
+      ...filtered.map((o) =>
+        [
+          o.order_ref,
+          new Date(o.created_at).toISOString(),
+          o.customer_name,
+          o.customer_phone,
+          o.fulfillment_type,
+          (o.items || []).map((i) => `${i.quantity}x ${i.productName}`).join('; '),
+          o.subtotal,
+          o.discount_amount,
+          o.delivery_fee,
+          o.total_amount,
+          o.coupon_code || '',
+          o.status,
+        ]
+          .map(escapeCell)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${store.slug}-orders.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -69,9 +123,21 @@ export function OrdersClient({ store, initialOrders }: OrdersClientProps) {
             Every WhatsApp &amp; online checkout is logged here with 1-tap customer status updates.
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-dash-card border border-dash-border text-dash-text self-start sm:self-auto">
-          {orders.length} {orders.length === 1 ? 'order' : 'orders'}
-        </span>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-dash-card border border-dash-border text-dash-text">
+            {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+          </span>
+          {orders.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-dash-card border border-dash-border text-xs font-bold text-dash-text hover:bg-dash-bg transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filter Pills */}
@@ -192,6 +258,7 @@ export function OrdersClient({ store, initialOrders }: OrdersClientProps) {
                   >
                     <option value="new">New</option>
                     <option value="confirmed">Confirmed</option>
+                    <option value="dispatched">Dispatched</option>
                     <option value="completed">Completed</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
