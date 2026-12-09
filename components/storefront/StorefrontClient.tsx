@@ -14,6 +14,8 @@ import { ProductCard } from './ProductCard';
 import { BagDrawer } from './BagDrawer';
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   MessageCircle,
   PauseCircle,
@@ -38,6 +40,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [quickViewVariant, setQuickViewVariant] = useState<ProductVariant | undefined>(undefined);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [itemLinkCopied, setItemLinkCopied] = useState(false);
 
   // Deep-link support for Instagram Story / Reel links (?item=<productId>)
@@ -49,6 +52,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
       if (match) {
         setQuickViewProduct(match);
         setQuickViewVariant(match.variants?.[0]);
+        setActivePhotoIndex(0);
       }
     }
   }, [products]);
@@ -212,6 +216,16 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
 
   return (
     <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex flex-col relative shadow-xl">
+      {/* Top Announcement / Promo Bar */}
+      {store.promo_banner && (
+        <div
+          className="px-4 py-2 text-center text-xs font-bold text-white leading-snug"
+          style={{ backgroundColor: accent }}
+        >
+          {store.promo_banner}
+        </div>
+      )}
+
       {/* Store Header */}
       <StoreHeader store={store} />
 
@@ -303,6 +317,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
               onOpenQuickView={(p) => {
                 setQuickViewProduct(p);
                 setQuickViewVariant(p.variants?.[0]);
+                setActivePhotoIndex(0);
               }}
             />
           ))
@@ -411,24 +426,82 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {quickViewProduct.image_url && (
-                <div className="relative w-full h-56 rounded-2xl overflow-hidden bg-store-surface-warm border border-store-border">
-                  <Image
-                    src={quickViewProduct.image_url}
-                    alt={quickViewProduct.name}
-                    fill
-                    sizes="420px"
-                    className="object-cover"
-                  />
-                </div>
-              )}
+              {(() => {
+                const gallery = Array.from(
+                  new Set(
+                    [quickViewProduct.image_url, ...(quickViewProduct.gallery_urls || [])].filter(
+                      Boolean
+                    )
+                  )
+                ) as string[];
+                if (gallery.length === 0) return null;
+                const safeIdx = Math.min(activePhotoIndex, gallery.length - 1);
+                return (
+                  <div className="space-y-2">
+                    <div className="relative w-full h-60 rounded-2xl overflow-hidden bg-store-surface-warm border border-store-border">
+                      <Image
+                        src={gallery[safeIdx]}
+                        alt={`${quickViewProduct.name} photo ${safeIdx + 1}`}
+                        fill
+                        sizes="420px"
+                        className="object-cover"
+                      />
+                      {gallery.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="Previous photo"
+                            onClick={() =>
+                              setActivePhotoIndex(
+                                (safeIdx - 1 + gallery.length) % gallery.length
+                              )
+                            }
+                            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center hover:bg-black/75"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Next photo"
+                            onClick={() =>
+                              setActivePhotoIndex((safeIdx + 1) % gallery.length)
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center hover:bg-black/75"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/45">
+                            {gallery.map((_, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                aria-label={`Photo ${idx + 1}`}
+                                onClick={() => setActivePhotoIndex(idx)}
+                                className={`w-1.5 h-1.5 rounded-full transition-all ${
+                                  idx === safeIdx ? 'bg-white w-3' : 'bg-white/50'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="space-y-2">
-                {quickViewProduct.urgency_tag && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
-                    <Flame className="w-3 h-3 fill-orange-500 text-orange-600" />
-                    {quickViewProduct.urgency_tag}
+                {quickViewProduct.is_sold_out ? (
+                  <span className="inline-flex items-center text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                    Sold Out
                   </span>
+                ) : (
+                  quickViewProduct.urgency_tag && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                      <Flame className="w-3 h-3 fill-orange-500 text-orange-600" />
+                      {quickViewProduct.urgency_tag}
+                    </span>
+                  )
                 )}
                 <h2 className="font-bold text-lg text-store-text leading-snug">
                   {quickViewProduct.name}
@@ -483,21 +556,28 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
             <div className="p-4 border-t border-store-border bg-store-surface">
               <button
                 type="button"
+                disabled={Boolean(quickViewProduct.is_sold_out)}
                 onClick={() => {
                   handleAddToCart(quickViewProduct, quickViewVariant);
                   setQuickViewProduct(null);
                   setIsBagOpen(true);
                 }}
-                className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all"
-                style={{ backgroundColor: accent }}
+                className="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed"
+                style={quickViewProduct.is_sold_out ? undefined : { backgroundColor: accent }}
               >
-                <Plus className="w-4 h-4" />
-                <span>
-                  Add to {store.business_type === 'service' ? 'Booking' : 'Bag'} — ₹
-                  {Number(
-                    quickViewVariant ? quickViewVariant.price : quickViewProduct.price
-                  ).toLocaleString('en-IN')}
-                </span>
+                {quickViewProduct.is_sold_out ? (
+                  <span>Currently Sold Out</span>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    <span>
+                      Add to {store.business_type === 'service' ? 'Booking' : 'Bag'} — ₹
+                      {Number(
+                        quickViewVariant ? quickViewVariant.price : quickViewProduct.price
+                      ).toLocaleString('en-IN')}
+                    </span>
+                  </>
+                )}
               </button>
             </div>
           </div>

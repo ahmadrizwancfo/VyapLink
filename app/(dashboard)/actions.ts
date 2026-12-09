@@ -159,11 +159,13 @@ export interface UpsertProductInput {
   price: number;
   compareAtPrice?: number | null;
   imageUrl?: string | null;
+  galleryUrls?: string[];
   dietaryType?: DietaryType;
   variants?: ProductVariant[];
   durationMins?: number | null;
   urgencyTag?: string | null;
   upsellProductIds?: string[];
+  isSoldOut?: boolean;
   isAvailable: boolean;
 }
 
@@ -208,6 +210,14 @@ export async function upsertProductAction(input: UpsertProductInput) {
     .filter((id) => id && id !== input.id)
     .slice(0, 2);
 
+  const cleanGallery = Array.from(
+    new Set(
+      [input.imageUrl, ...(input.galleryUrls || [])]
+        .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        .map((u) => u.trim())
+    )
+  ).slice(0, 3);
+
   const payload = {
     store_id: store.id,
     name: input.name.trim(),
@@ -216,13 +226,15 @@ export async function upsertProductAction(input: UpsertProductInput) {
     price: Number(input.price),
     compare_at_price:
       input.compareAtPrice && input.compareAtPrice > 0 ? Number(input.compareAtPrice) : null,
-    image_url: input.imageUrl || null,
+    image_url: cleanGallery[0] || null,
+    gallery_urls: cleanGallery,
     dietary_type: store.business_type === 'food' ? input.dietaryType || 'veg' : null,
     variants: input.variants || [],
     duration_mins:
       store.business_type === 'service' && input.durationMins ? Number(input.durationMins) : null,
     urgency_tag: input.urgencyTag?.trim() || null,
     upsell_product_ids: cleanUpsells,
+    is_sold_out: Boolean(input.isSoldOut),
     is_available: input.isAvailable,
   };
 
@@ -416,6 +428,7 @@ export interface UpdateStoreSettingsInput {
   coupons?: StoreCoupon[];
   deliveryConfig?: DeliveryConfig;
   trustBadges?: string[];
+  promoBanner?: string | null;
   customDomain?: string | null;
   trackingConfig?: TrackingConfig;
 }
@@ -531,12 +544,21 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
           input.deliveryConfig.free_above && Number(input.deliveryConfig.free_above) > 0
             ? Math.round(Number(input.deliveryConfig.free_above))
             : null,
+        min_order_amount:
+          input.deliveryConfig.min_order_amount && Number(input.deliveryConfig.min_order_amount) > 0
+            ? Math.round(Number(input.deliveryConfig.min_order_amount))
+            : null,
       }
-    : store.delivery_config || { flat_fee: 0, free_above: null };
+    : store.delivery_config || { flat_fee: 0, free_above: null, min_order_amount: null };
 
   const cleanTrustBadges = input.trustBadges
     ? Array.from(new Set(input.trustBadges.map((b) => b.trim()).filter(Boolean))).slice(0, 5)
     : store.trust_badges || [];
+
+  const cleanPromoBanner =
+    input.promoBanner !== undefined
+      ? input.promoBanner?.trim().slice(0, 120) || null
+      : store.promo_banner || null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -554,6 +576,7 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       coupons: cleanCoupons,
       delivery_config: cleanDeliveryConfig,
       trust_badges: cleanTrustBadges,
+      promo_banner: cleanPromoBanner,
       custom_domain: nextCustomDomain,
       tracking_config: nextTrackingConfig,
     })

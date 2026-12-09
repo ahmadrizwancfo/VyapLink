@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Store, Product, DietaryType, ProductVariant } from '@/lib/types';
 import { getStorePlanStatus } from '@/lib/store-utils';
-import { CompressedImageResult } from '@/lib/image-compressor';
+import { compressImageClient, CompressedImageResult } from '@/lib/image-compressor';
 import { createClient } from '@/lib/supabase/client';
 import {
   upsertProductAction,
@@ -18,6 +18,7 @@ import { UpgradeModal } from './UpgradeModal';
 import {
   Clock,
   Edit3,
+  ImagePlus,
   Loader2,
   Package,
   Plus,
@@ -50,7 +51,10 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [compressedFile, setCompressedFile] = useState<CompressedImageResult | null>(null);
+  const [extraGalleryUrls, setExtraGalleryUrls] = useState<string[]>([]);
+  const [uploadingExtraPhoto, setUploadingExtraPhoto] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
+  const [isSoldOut, setIsSoldOut] = useState(false);
   const [urgencyTag, setUrgencyTag] = useState('');
   const [upsellProductIds, setUpsellProductIds] = useState<string[]>([]);
 
@@ -76,7 +80,9 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     setVariants([]);
     setImageUrl(null);
     setCompressedFile(null);
+    setExtraGalleryUrls([]);
     setIsAvailable(true);
+    setIsSoldOut(false);
     setUrgencyTag('');
     setUpsellProductIds([]);
     setFormError('');
@@ -95,11 +101,49 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     setVariants(product.variants || []);
     setImageUrl(product.image_url);
     setCompressedFile(null);
+    setExtraGalleryUrls(
+      (product.gallery_urls || [])
+        .filter((u) => u && u !== product.image_url)
+        .slice(0, 2)
+    );
     setIsAvailable(product.is_available);
+    setIsSoldOut(Boolean(product.is_sold_out));
     setUrgencyTag(product.urgency_tag || '');
     setUpsellProductIds(product.upsell_product_ids || []);
     setFormError('');
     setModalOpen(true);
+  };
+
+  const handleExtraPhotoUpload = async (file: File | null) => {
+    if (!file || extraGalleryUrls.length >= 2) return;
+    setUploadingExtraPhoto(true);
+    setFormError('');
+    try {
+      const compressed = await compressImageClient(file);
+      const supabase = createClient();
+      const fileId =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}`;
+      const objectPath = `${store.id}/${fileId}.${compressed.ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('vyaplink-media')
+        .upload(objectPath, compressed.blob, {
+          contentType: compressed.mimeType,
+          cacheControl: '31536000',
+          upsert: false,
+        });
+      if (uploadErr) {
+        setFormError(`Gallery upload failed: ${uploadErr.message}`);
+        return;
+      }
+      const { data } = supabase.storage.from('vyaplink-media').getPublicUrl(objectPath);
+      setExtraGalleryUrls((prev) => [...prev, data.publicUrl].slice(0, 2));
+    } catch {
+      setFormError('Could not process extra photo.');
+    } finally {
+      setUploadingExtraPhoto(false);
+    }
   };
 
   const toggleUpsellProduct = (candidateId: string) => {
@@ -159,9 +203,11 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
         price: Number(price),
         compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
         imageUrl: finalImageUrl,
+        galleryUrls: extraGalleryUrls,
         dietaryType: isFood ? dietaryType : null,
         variants: cleanVariants.map((v) => ({ label: v.label.trim(), price: Number(v.price) })),
         durationMins: isService ? Number(durationMins) || 60 : null,
+        isSoldOut,
         isAvailable,
         urgencyTag: urgencyTag.trim() || null,
         upsellProductIds,
@@ -357,6 +403,11 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                       Paused
                     </span>
                   )}
+                  {product.is_available && product.is_sold_out && (
+                    <span className="text-[10px] font-bold uppercase text-red-700 bg-red-100 px-1.5 py-0.5 rounded">
+                      Sold Out
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -425,7 +476,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-4">
               <ImageUploadField
-                label="Item Photo"
+                label="Cover Photo"
                 currentUrl={imageUrl}
                 onCompressedFile={(res, previewUrl) => {
                   setCompressedFile(res);
@@ -434,6 +485,56 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                   }
                 }}
               />
+
+              {/* Extra Gallery Photos (up to 2 more, 3 total) */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-dash-muted">
+                  More Photos (Optional — up to 3 total)
+                </label>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  {extraGalleryUrls.map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="relative w-16 h-16 rounded-xl overflow-hidden border border-dash-border bg-dash-bg"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`Extra ${idx + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label="Remove extra photo"
+                        onClick={() =>
+                          setExtraGalleryUrls((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px]"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {extraGalleryUrls.length < 2 && (
+                    <label className="w-16 h-16 rounded-xl border-2 border-dashed border-dash-border hover:border-dash-primary bg-dash-bg flex flex-col items-center justify-center cursor-pointer text-dash-muted hover:text-dash-primary transition-colors">
+                      {uploadingExtraPhoto ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <ImagePlus className="w-4 h-4" />
+                          <span className="text-[10px] font-semibold mt-0.5">Add</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploadingExtraPhoto}
+                        onChange={(e) => {
+                          void handleExtraPhotoUpload(e.target.files?.[0] || null);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-dash-muted">
@@ -717,6 +818,23 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                   checked={isAvailable}
                   onChange={(e) => setIsAvailable(e.target.checked)}
                   className="w-4 h-4 accent-emerald-600"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-dash-bg border border-dash-border cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-dash-text block">
+                    Mark as Sold Out
+                  </span>
+                  <span className="text-[11px] text-dash-muted">
+                    Stays visible on your shop with a &ldquo;Sold Out&rdquo; badge
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isSoldOut}
+                  onChange={(e) => setIsSoldOut(e.target.checked)}
+                  className="w-4 h-4 accent-red-600"
                 />
               </label>
 

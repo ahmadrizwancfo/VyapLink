@@ -47,9 +47,17 @@ export function ProductCard({
 
   const isService = businessType === 'service';
   const isFood = businessType === 'food';
+  const isSoldOut = Boolean(product.is_sold_out);
+  const photoCount = Array.from(
+    new Set([product.image_url, ...(product.gallery_urls || [])].filter(Boolean))
+  ).length;
 
   const upsellItems = (product.upsell_product_ids || [])
-    .map((id) => allProducts.find((p) => p.id === id && p.is_available && p.id !== product.id))
+    .map((id) =>
+      allProducts.find(
+        (p) => p.id === id && p.is_available && !p.is_sold_out && p.id !== product.id
+      )
+    )
     .filter((p): p is Product => Boolean(p))
     .slice(0, 2);
 
@@ -64,7 +72,12 @@ export function ProductCard({
               {isFood && product.dietary_type && (
                 <FssaiBadge isVeg={product.dietary_type === 'veg'} />
               )}
-              {product.urgency_tag && (
+              {isSoldOut && (
+                <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  Sold Out
+                </span>
+              )}
+              {!isSoldOut && product.urgency_tag && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
                   <Flame className="w-2.5 h-2.5 fill-orange-500 text-orange-600" aria-hidden="true" />
                   {product.urgency_tag}
@@ -131,7 +144,15 @@ export function ProductCard({
             )}
           </div>
 
-          {currentQty > 0 && onUpdateQuantity ? (
+          {isSoldOut ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-pill bg-slate-200 text-slate-600 cursor-not-allowed shrink-0"
+            >
+              Sold Out
+            </button>
+          ) : currentQty > 0 && onUpdateQuantity ? (
             <div
               className="inline-flex items-center rounded-pill border text-white shadow-xs overflow-hidden shrink-0"
               style={{ backgroundColor: accentColor, borderColor: accentColor }}
@@ -183,8 +204,15 @@ export function ProductCard({
             alt={product.name}
             fill
             sizes="96px"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
+            className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+              isSoldOut ? 'opacity-60 grayscale-[30%]' : ''
+            }`}
           />
+          {photoCount > 1 && (
+            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold">
+              1/{photoCount}
+            </span>
+          )}
         </button>
       )}
       </div>

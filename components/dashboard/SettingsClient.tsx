@@ -66,6 +66,10 @@ export function SettingsClient({ store }: SettingsClientProps) {
   const [freeDeliveryAbove, setFreeDeliveryAbove] = useState(
     store.delivery_config?.free_above ? String(store.delivery_config.free_above) : ''
   );
+  const [minOrderAmount, setMinOrderAmount] = useState(
+    store.delivery_config?.min_order_amount ? String(store.delivery_config.min_order_amount) : ''
+  );
+  const [promoBanner, setPromoBanner] = useState(store.promo_banner || '');
   const [trustBadges, setTrustBadges] = useState<string[]>(store.trust_badges || []);
   const [coupons, setCoupons] = useState<StoreCoupon[]>(store.coupons || []);
   const [newCouponCode, setNewCouponCode] = useState('');
@@ -198,8 +202,11 @@ export function SettingsClient({ store }: SettingsClientProps) {
           flat_fee: Math.max(0, Number(flatDeliveryFee) || 0),
           free_above:
             Number(freeDeliveryAbove) > 0 ? Math.round(Number(freeDeliveryAbove)) : null,
+          min_order_amount:
+            Number(minOrderAmount) > 0 ? Math.round(Number(minOrderAmount)) : null,
         },
         trustBadges,
+        promoBanner: promoBanner.trim() || null,
         customDomain: customDomain.trim() || null,
         trackingConfig: {
           meta_pixel_id: metaPixelId.trim() || null,
@@ -760,7 +767,7 @@ export function SettingsClient({ store }: SettingsClientProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-dash-muted">
                 Flat Delivery Fee (₹)
@@ -791,7 +798,59 @@ export function SettingsClient({ store }: SettingsClientProps) {
                 style={{ fontSize: '16px' }}
               />
             </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-dash-muted">
+                Min Order for Delivery (₹)
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                placeholder="e.g. 250 (Optional)"
+                value={minOrderAmount}
+                onChange={(e) => setMinOrderAmount(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+                style={{ fontSize: '16px' }}
+              />
+            </div>
           </div>
+        </div>
+
+        {/* Top Announcement / Promo Bar */}
+        <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-sm text-dash-text">Top Announcement / Promo Bar</h2>
+              <p className="text-[11px] text-dash-muted">
+                Shown at the very top of your shop to highlight offers or coupon codes.
+              </p>
+            </div>
+            {coupons.some((c) => c.is_active) && !promoBanner && (
+              <button
+                type="button"
+                onClick={() => {
+                  const active = coupons.find((c) => c.is_active);
+                  if (active) {
+                    const offer =
+                      active.type === 'percent' ? `${active.value}% OFF` : `₹${active.value} OFF`;
+                    setPromoBanner(`🎉 ${offer} — Tap code ${active.code} in your bag!`);
+                  }
+                }}
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-dash-bg border border-dash-border text-[11px] font-bold text-dash-text hover:border-dash-primary"
+              >
+                Auto-fill Coupon
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            maxLength={120}
+            placeholder="e.g. Flat ₹50 OFF today — Use code DIWALI50"
+            value={promoBanner}
+            onChange={(e) => setPromoBanner(e.target.value)}
+            className="w-full px-3.5 py-2.5 bg-dash-bg border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+            style={{ fontSize: '16px' }}
+          />
         </div>
 
         {/* Storefront Trust Badges */}

@@ -36,6 +36,7 @@ export interface TrackingConfig {
 export interface DeliveryConfig {
   flat_fee: number;
   free_above?: number | null;
+  min_order_amount?: number | null;
 }
 
 export type StoreOrderStatus = 'new' | 'confirmed' | 'completed' | 'cancelled';
@@ -77,6 +78,7 @@ export interface Store {
   coupons?: StoreCoupon[];
   delivery_config?: DeliveryConfig;
   trust_badges?: string[];
+  promo_banner?: string | null;
   custom_domain?: string | null;
   tracking_config?: TrackingConfig;
   plan: StorePlan;
@@ -95,11 +97,13 @@ export interface Product {
   price: number;
   compare_at_price: number | null;
   image_url: string | null;
+  gallery_urls?: string[] | null;
   dietary_type: DietaryType;
   variants: ProductVariant[];
   duration_mins: number | null;
   urgency_tag?: string | null;
   upsell_product_ids?: string[] | null;
+  is_sold_out?: boolean;
   is_available: boolean;
   sort_order: number;
   created_at: string;

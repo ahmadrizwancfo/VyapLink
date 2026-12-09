@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Store, CartItem, StoreCoupon } from '@/lib/types';
 import { buildWhatsAppDispatch, CheckoutDetails } from '@/lib/whatsapp';
 import { copyTextSafe } from '@/lib/clipboard';
@@ -65,6 +65,44 @@ export function BagDrawer({
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<StoreCoupon | null>(null);
   const [couponError, setCouponError] = useState('');
+  const [profileHydrated, setProfileHydrated] = useState(false);
+
+  // Restore saved buyer details from localStorage for faster repeat checkout
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('vyaplink_buyer_profile');
+      if (saved) {
+        const parsed = JSON.parse(saved) as {
+          name?: string;
+          phone?: string;
+          address?: string;
+        };
+        if (parsed.name) setCustomerName(parsed.name);
+        if (parsed.phone) setCustomerPhone(parsed.phone);
+        if (parsed.address) setAddress(parsed.address);
+      }
+    } catch {
+      // Ignore storage errors in restricted WebViews
+    } finally {
+      setProfileHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!profileHydrated) return;
+    try {
+      window.localStorage.setItem(
+        'vyaplink_buyer_profile',
+        JSON.stringify({
+          name: customerName,
+          phone: customerPhone,
+          address,
+        })
+      );
+    } catch {
+      // Ignore quota / privacy mode errors
+    }
+  }, [customerName, customerPhone, address, profileHydrated]);
 
   if (!isOpen) return null;
 
@@ -81,8 +119,15 @@ export function BagDrawer({
     store.delivery_config?.free_above && store.delivery_config.free_above > 0
       ? Number(store.delivery_config.free_above)
       : null;
+  const minOrderAmount =
+    store.delivery_config?.min_order_amount && store.delivery_config.min_order_amount > 0
+      ? Number(store.delivery_config.min_order_amount)
+      : 0;
+  const isDeliveryMode = fulfillmentType === 'delivery' || fulfillmentType === 'home_visit';
+  const belowMinOrder = isDeliveryMode && minOrderAmount > 0 && subtotalAmount < minOrderAmount;
+  const amountForMinOrder = belowMinOrder ? minOrderAmount - subtotalAmount : 0;
   const amountForFreeDelivery =
-    freeAbove && (fulfillmentType === 'delivery' || fulfillmentType === 'home_visit')
+    freeAbove && isDeliveryMode
       ? Math.max(0, freeAbove - discountedSubtotal)
       : 0;
   const totalAmount = discountedSubtotal + deliveryFee;
@@ -599,25 +644,49 @@ export function BagDrawer({
                     </button>
                   </div>
                 ) : (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Apply Coupon (e.g. WELCOME10)"
-                      value={couponInput}
-                      onChange={(e) => {
-                        setCouponInput(e.target.value.toUpperCase());
-                        if (couponError) setCouponError('');
-                      }}
-                      className="flex-1 px-3 py-2 bg-store-bg border border-store-border rounded-xl text-store-text uppercase font-semibold placeholder:normal-case placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
-                      style={{ fontSize: '16px' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      className="px-4 py-2 rounded-xl bg-store-text text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shrink-0"
-                    >
-                      Apply
-                    </button>
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Apply Coupon (e.g. WELCOME10)"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          if (couponError) setCouponError('');
+                        }}
+                        className="flex-1 px-3 py-2 bg-store-bg border border-store-border rounded-xl text-store-text uppercase font-semibold placeholder:normal-case placeholder:text-store-muted/60 focus:outline-none focus:ring-1 focus:ring-store-accent"
+                        style={{ fontSize: '16px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCoupon}
+                        className="px-4 py-2 rounded-xl bg-store-text text-white text-xs font-bold hover:opacity-90 active:scale-95 transition-all shrink-0"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    {activeCoupons.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeCoupons.map((c) => (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => {
+                              setAppliedCoupon(c);
+                              setCouponInput(c.code);
+                              setCouponError('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95 transition-all"
+                          >
+                            <Tag className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                            <span>
+                              {c.code} •{' '}
+                              {c.type === 'percent' ? `${c.value}% OFF` : `₹${c.value} OFF`}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
                 {couponError && (
@@ -629,6 +698,14 @@ export function BagDrawer({
               {errorMsg && (
                 <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-700">
                   ⚠️ {errorMsg}
+                </div>
+              )}
+
+              {/* Minimum Order Value Notice */}
+              {belowMinOrder && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
+                  Minimum order for delivery is ₹{minOrderAmount.toLocaleString('en-IN')}. Add ₹
+                  {amountForMinOrder.toLocaleString('en-IN')} more{!isService ? ' or switch to Store Pickup' : ''}.
                 </div>
               )}
 
@@ -717,7 +794,7 @@ export function BagDrawer({
                   </div>
                   <button
                     type="button"
-                    disabled={isPaused}
+                    disabled={isPaused || belowMinOrder}
                     onClick={handleRazorpayPay}
                     className="w-full py-2.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                   >
@@ -744,13 +821,19 @@ export function BagDrawer({
 
                 <button
                   type="button"
-                  disabled={isPaused}
+                  disabled={isPaused || belowMinOrder}
                   onClick={handleCheckout}
                   className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ backgroundColor: '#25D366' }}
                 >
                   <MessageCircle className="w-5 h-5 fill-white text-white" />
-                  <span>{isPaused ? 'Store Temporarily Paused' : 'Send Order via WhatsApp'}</span>
+                  <span>
+                    {isPaused
+                      ? 'Store Temporarily Paused'
+                      : belowMinOrder
+                      ? `Add ₹${amountForMinOrder.toLocaleString('en-IN')} more for Delivery`
+                      : 'Send Order via WhatsApp'}
+                  </span>
                 </button>
 
                 <button
