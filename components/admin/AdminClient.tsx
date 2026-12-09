@@ -10,14 +10,17 @@ import {
   validateSlug,
 } from '@/lib/constants';
 import { copyTextSafe } from '@/lib/clipboard';
+import { getStorePlanStatus, isStorePlanExpired } from '@/lib/store-utils';
 import {
   ConciergeStarterItem,
   createConciergeStoreAction,
   overrideStorePlanAction,
   regenerateClaimTokenAction,
+  toggleStoreSuspendAction,
 } from '@/app/(admin)/admin/actions';
 import {
   AlertTriangle,
+  Ban,
   Check,
   Copy,
   ExternalLink,
@@ -25,6 +28,8 @@ import {
   Loader2,
   MessageSquare,
   Plus,
+  Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   X,
@@ -43,6 +48,11 @@ interface AdminClientProps {
 export function AdminClient({ initialStores }: AdminClientProps) {
   const [stores, setStores] = useState<AdminStoreRow[]>(initialStores);
   const [builderOpen, setBuilderOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [planFilter, setPlanFilter] = useState<
+    'all' | 'free' | 'trial' | 'pro' | 'business' | 'expiring' | 'suspended'
+  >('all');
+  const [suspendingId, setSuspendingId] = useState<string | null>(null);
 
   // Outreach DM modal/banner state
   const [outreachInfo, setOutreachInfo] = useState<{
@@ -163,12 +173,23 @@ export function AdminClient({ initialStores }: AdminClientProps) {
     setInstagramHandle('');
   };
 
-  const handlePlanOverride = async (row: AdminStoreRow, newPlan: StorePlan) => {
-    if (row.plan === newPlan) return;
+  const handlePlanOverride = async (
+    row: AdminStoreRow,
+    newPlan: StorePlan,
+    validityDays?: number | null
+  ) => {
+    if (row.plan === newPlan && validityDays === undefined) return;
     setOverridingId(row.id);
     setStatusNotice('');
 
-    const res = await overrideStorePlanAction(row.id, row.slug, newPlan);
+    const planExpiresAt =
+      (newPlan === 'pro' || newPlan === 'business') && validityDays
+        ? new Date(Date.now() + validityDays * 86400000).toISOString()
+        : validityDays === null
+        ? null
+        : undefined;
+
+    const res = await overrideStorePlanAction(row.id, row.slug, newPlan, planExpiresAt);
     setOverridingId(null);
 
     if (res.error || !res.store) {
@@ -176,18 +197,40 @@ export function AdminClient({ initialStores }: AdminClientProps) {
       return;
     }
 
+    const updated = res.store as Store;
     setStores((prev) =>
       prev.map((s) =>
         s.id === row.id
           ? {
               ...s,
-              plan: (res.store as Store).plan,
-              trial_ends_at: (res.store as Store).trial_ends_at,
+              plan: updated.plan,
+              trial_ends_at: updated.trial_ends_at,
+              plan_expires_at: updated.plan_expires_at,
             }
           : s
       )
     );
     setStatusNotice(`Updated ${row.name} to "${newPlan.toUpperCase()}" plan.`);
+  };
+
+  const handleToggleSuspend = async (row: AdminStoreRow) => {
+    const nextSuspended = !row.is_suspended;
+    setSuspendingId(row.id);
+    setStatusNotice('');
+    const res = await toggleStoreSuspendAction(row.id, row.slug, nextSuspended);
+    setSuspendingId(null);
+
+    if (res.error || !res.store) {
+      setStatusNotice(`Error updating ${row.slug}: ${res.error}`);
+      return;
+    }
+
+    setStores((prev) =>
+      prev.map((s) => (s.id === row.id ? { ...s, is_suspended: nextSuspended } : s))
+    );
+    setStatusNotice(
+      nextSuspended ? `Suspended storefront /${row.slug}.` : `Reactivated storefront /${row.slug}.`
+    );
   };
 
   const handleGenerateOutreach = async (row: AdminStoreRow) => {
@@ -209,7 +252,30 @@ export function AdminClient({ initialStores }: AdminClientProps) {
 
   const totalViews = stores.reduce((sum, s) => sum + s.views, 0);
   const totalOrders = stores.reduce((sum, s) => sum + s.orders, 0);
-  const unclaimedCount = stores.filter((s) => !s.is_claimed).length;
+  const freeCount = stores.filter((s) => getStorePlanStatus(s).effectivePlan === 'free').length;
+  const trialCount = stores.filter((s) => getStorePlanStatus(s).isTrialActive).length;
+  const proCount = stores.filter((s) => s.plan === 'pro' && !isStorePlanExpired(s)).length;
+  const businessCount = stores.filter((s) => s.plan === 'business' && !isStorePlanExpired(s)).length;
+  const estimatedMrr = proCount * 199 + businessCount * 399;
+  const expiringTrialsCount = stores.filter((s) => {
+    const st = getStorePlanStatus(s);
+    return st.isTrialActive && st.daysLeft <= 3;
+  }).length;
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredStores = stores.filter((s) => {
+    if (q) {
+      const hay = `${s.name} ${s.slug} ${s.city || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (planFilter === 'all') return true;
+    if (planFilter === 'suspended') return Boolean(s.is_suspended);
+    if (planFilter === 'expiring') {
+      const st = getStorePlanStatus(s);
+      return st.isTrialActive && st.daysLeft <= 3;
+    }
+    return getStorePlanStatus(s).effectivePlan === planFilter || s.plan === planFilter;
+  });
 
   return (
     <div className="min-h-dvh bg-dash-bg text-dash-text pb-16">
@@ -256,24 +322,44 @@ export function AdminClient({ initialStores }: AdminClientProps) {
           <div className="p-4 bg-dash-card border border-dash-border rounded-2xl">
             <span className="text-xs font-semibold text-dash-muted">Total Stores</span>
             <span className="font-price font-extrabold text-2xl block mt-1">{stores.length}</span>
+            <span className="text-[10px] text-dash-muted block mt-1">
+              {freeCount} Free · {trialCount} Trial · {proCount} Pro · {businessCount} Biz
+            </span>
           </div>
           <div className="p-4 bg-dash-card border border-dash-border rounded-2xl">
-            <span className="text-xs font-semibold text-dash-muted">Unclaimed Concierge</span>
+            <span className="text-xs font-semibold text-dash-muted">Estimated MRR</span>
+            <span className="font-price font-extrabold text-2xl block mt-1 text-emerald-700">
+              ₹{estimatedMrr.toLocaleString('en-IN')}
+            </span>
+            <span className="text-[10px] text-dash-muted block mt-1">
+              {proCount}×₹199 + {businessCount}×₹399
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setPlanFilter((prev) => (prev === 'expiring' ? 'all' : 'expiring'))
+            }
+            className={`p-4 border rounded-2xl text-left transition-all ${
+              planFilter === 'expiring'
+                ? 'bg-amber-50 border-amber-400'
+                : 'bg-dash-card border-dash-border hover:border-amber-300'
+            }`}
+          >
+            <span className="text-xs font-semibold text-dash-muted">Trials Expiring ≤3d</span>
             <span className="font-price font-extrabold text-2xl block mt-1 text-amber-600">
-              {unclaimedCount}
+              {expiringTrialsCount}
             </span>
-          </div>
+            <span className="text-[10px] text-amber-700 font-semibold block mt-1">
+              {planFilter === 'expiring' ? 'Showing expiring (tap to reset)' : 'Tap to filter'}
+            </span>
+          </button>
           <div className="p-4 bg-dash-card border border-dash-border rounded-2xl">
-            <span className="text-xs font-semibold text-dash-muted">Total Views</span>
+            <span className="text-xs font-semibold text-dash-muted">Views / Orders</span>
             <span className="font-price font-extrabold text-2xl block mt-1">
-              {totalViews.toLocaleString('en-IN')}
+              {totalViews.toLocaleString('en-IN')} / {totalOrders.toLocaleString('en-IN')}
             </span>
-          </div>
-          <div className="p-4 bg-dash-card border border-dash-border rounded-2xl">
-            <span className="text-xs font-semibold text-dash-muted">WhatsApp Orders</span>
-            <span className="font-price font-extrabold text-2xl block mt-1 text-emerald-600">
-              {totalOrders.toLocaleString('en-IN')}
-            </span>
+            <span className="text-[10px] text-dash-muted block mt-1">Across all shops</span>
           </div>
         </div>
 
@@ -369,6 +455,46 @@ export function AdminClient({ initialStores }: AdminClientProps) {
           </div>
         )}
 
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-dash-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              placeholder="Search by store name, slug, or city..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3.5 py-2.5 bg-dash-card border border-dash-border rounded-xl text-dash-text focus:outline-none focus:border-dash-primary"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+          <select
+            aria-label="Filter stores by plan"
+            value={planFilter}
+            onChange={(e) =>
+              setPlanFilter(
+                e.target.value as
+                  | 'all'
+                  | 'free'
+                  | 'trial'
+                  | 'pro'
+                  | 'business'
+                  | 'expiring'
+                  | 'suspended'
+              )
+            }
+            className="px-3.5 py-2.5 bg-dash-card border border-dash-border rounded-xl text-xs font-bold text-dash-text focus:outline-none focus:border-dash-primary"
+          >
+            <option value="all">All Plans ({stores.length})</option>
+            <option value="free">Free ({freeCount})</option>
+            <option value="trial">Trial ({trialCount})</option>
+            <option value="pro">Pro ({proCount})</option>
+            <option value="business">Business ({businessCount})</option>
+            <option value="expiring">Expiring Trials ≤3d ({expiringTrialsCount})</option>
+            <option value="suspended">Suspended</option>
+          </select>
+        </div>
+
         {/* Dense SaaS Stores Table */}
         <div className="bg-dash-card border border-dash-border rounded-2xl shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
@@ -379,13 +505,16 @@ export function AdminClient({ initialStores }: AdminClientProps) {
                   <th className="py-3 px-4">Slug</th>
                   <th className="py-3 px-4 text-right">Views</th>
                   <th className="py-3 px-4 text-right">Orders</th>
-                  <th className="py-3 px-4">Plan Override</th>
+                  <th className="py-3 px-4">Plan &amp; Expiry</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-dash-border text-xs">
-                {stores.map((row) => (
+                {filteredStores.map((row) => {
+                  const expired = isStorePlanExpired(row);
+                  const planStatus = getStorePlanStatus(row);
+                  return (
                   <tr key={row.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-bold text-dash-text">{row.name}</div>
@@ -413,7 +542,7 @@ export function AdminClient({ initialStores }: AdminClientProps) {
                       {row.orders.toLocaleString('en-IN')}
                     </td>
 
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 space-y-1">
                       <div className="inline-flex items-center gap-1.5">
                         <select
                           aria-label={`Plan for ${row.name}`}
@@ -441,47 +570,120 @@ export function AdminClient({ initialStores }: AdminClientProps) {
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-dash-primary" />
                         )}
                       </div>
+                      {(row.plan === 'pro' || row.plan === 'business') && (
+                        <div className="flex items-center gap-1 flex-wrap text-[10px]">
+                          {row.plan_expires_at ? (
+                            <span
+                              className={`font-semibold px-1.5 py-0.5 rounded ${
+                                expired
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-slate-100 text-dash-muted'
+                              }`}
+                            >
+                              {expired
+                                ? 'Expired'
+                                : `Exp ${new Date(row.plan_expires_at).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                  })}`}
+                            </span>
+                          ) : (
+                            <span className="text-dash-muted">No expiry</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handlePlanOverride(row, row.plan, 30)}
+                            className="px-1.5 py-0.5 rounded bg-dash-bg border border-dash-border hover:border-dash-primary font-bold"
+                          >
+                            +30d
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePlanOverride(row, row.plan, 365)}
+                            className="px-1.5 py-0.5 rounded bg-dash-bg border border-dash-border hover:border-dash-primary font-bold"
+                          >
+                            +1yr
+                          </button>
+                        </div>
+                      )}
+                      {planStatus.isTrialActive && (
+                        <div className="text-[10px] text-indigo-700 font-semibold">
+                          {planStatus.daysLeft}d trial left
+                        </div>
+                      )}
                     </td>
 
-                    <td className="py-3 px-4">
-                      {row.is_claimed ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                          Claimed
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                          Unclaimed
+                    <td className="py-3 px-4 space-y-1">
+                      <div>
+                        {row.is_claimed ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                            Claimed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                            Unclaimed
+                          </span>
+                        )}
+                      </div>
+                      {row.is_suspended && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">
+                          Suspended
                         </span>
                       )}
                     </td>
 
                     <td className="py-3 px-4 text-right">
-                      {!row.is_claimed ? (
+                      <div className="inline-flex items-center gap-2 justify-end">
+                        {!row.is_claimed ? (
+                          <button
+                            type="button"
+                            disabled={regenId === row.id}
+                            onClick={() => handleGenerateOutreach(row)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-dash-primary font-bold hover:bg-indigo-100 disabled:opacity-50"
+                          >
+                            {regenId === row.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Link2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>Outreach DM</span>
+                          </button>
+                        ) : (
+                          <Link
+                            href={`/${row.slug}`}
+                            target="_blank"
+                            className="text-dash-muted hover:text-dash-text font-semibold"
+                          >
+                            View →
+                          </Link>
+                        )}
                         <button
                           type="button"
-                          disabled={regenId === row.id}
-                          onClick={() => handleGenerateOutreach(row)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-dash-primary font-bold hover:bg-indigo-100 disabled:opacity-50"
+                          disabled={suspendingId === row.id}
+                          onClick={() => handleToggleSuspend(row)}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                            row.is_suspended
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-red-50 border-red-200 text-red-700 hover:bg-red-100'
+                          }`}
                         >
-                          {regenId === row.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          {row.is_suspended ? (
+                            <>
+                              <ShieldCheck className="w-3 h-3" />
+                              <span>Reactivate</span>
+                            </>
                           ) : (
-                            <Link2 className="w-3.5 h-3.5" />
+                            <>
+                              <Ban className="w-3 h-3" />
+                              <span>Suspend</span>
+                            </>
                           )}
-                          <span>Outreach DM</span>
                         </button>
-                      ) : (
-                        <Link
-                          href={`/${row.slug}`}
-                          target="_blank"
-                          className="text-dash-muted hover:text-dash-text font-semibold"
-                        >
-                          View →
-                        </Link>
-                      )}
+                      </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

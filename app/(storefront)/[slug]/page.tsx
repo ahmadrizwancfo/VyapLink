@@ -49,5 +49,18 @@ export default async function StorefrontPage({ params }: PageProps) {
     notFound();
   }
 
+  if (data.store.is_suspended) {
+    return (
+      <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex items-center justify-center p-6 text-center">
+        <div className="p-6 rounded-2xl bg-store-surface border border-store-border space-y-2 shadow-sm">
+          <h1 className="font-bold text-lg text-store-text">Store Currently Unavailable</h1>
+          <p className="text-xs text-store-muted leading-relaxed">
+            This storefront is temporarily unavailable. Please check back later.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return <StorefrontClient store={data.store} products={data.products} />;
 }

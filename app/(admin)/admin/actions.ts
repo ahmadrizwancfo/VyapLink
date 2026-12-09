@@ -139,7 +139,8 @@ export async function createConciergeStoreAction(input: CreateConciergeStoreInpu
 export async function overrideStorePlanAction(
   storeId: string,
   slug: string,
-  plan: StorePlan
+  plan: StorePlan,
+  planExpiresAt?: string | null
 ) {
   const { supabase, error: authErr } = await requireAdminClient();
   if (!supabase || authErr) {
@@ -153,6 +154,11 @@ export async function overrideStorePlanAction(
 
   if (plan === 'trial') {
     updates.trial_ends_at = new Date(Date.now() + 14 * 86400000).toISOString();
+    updates.plan_expires_at = null;
+  } else if (plan === 'free') {
+    updates.plan_expires_at = null;
+  } else if (planExpiresAt !== undefined) {
+    updates.plan_expires_at = planExpiresAt || null;
   }
 
   const { data: store, error } = await supabase
@@ -169,6 +175,35 @@ export async function overrideStorePlanAction(
   revalidateTag(`store-${slug}`);
   revalidatePath('/admin');
   revalidatePath('/dashboard');
+  return { store };
+}
+
+export async function toggleStoreSuspendAction(
+  storeId: string,
+  slug: string,
+  isSuspended: boolean
+) {
+  const { supabase, error: authErr } = await requireAdminClient();
+  if (!supabase || authErr) {
+    return { error: authErr || 'Unauthorized' };
+  }
+
+  const { data: store, error } = await supabase
+    .from('stores')
+    .update({
+      is_suspended: isSuspended,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', storeId)
+    .select('*')
+    .single();
+
+  if (error) {
+    return { error: error.message || 'Could not update store suspension status.' };
+  }
+
+  revalidateTag(`store-${slug}`);
+  revalidatePath('/admin');
   return { store };
 }
 

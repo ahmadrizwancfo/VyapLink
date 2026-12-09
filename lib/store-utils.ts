@@ -99,6 +99,15 @@ export function calculateDeliveryFee(
   return Math.round(flatFee);
 }
 
+export function isStorePlanExpired(
+  store: Pick<Store, 'plan' | 'plan_expires_at'>
+): boolean {
+  if ((store.plan !== 'pro' && store.plan !== 'business') || !store.plan_expires_at) {
+    return false;
+  }
+  return new Date(store.plan_expires_at).getTime() <= Date.now();
+}
+
 export interface BulkImportRow {
   name: string;
   price: number;

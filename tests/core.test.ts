@@ -19,6 +19,7 @@ import {
   calculateCouponDiscount,
   calculateDeliveryFee,
   parseBulkImportLines,
+  isStorePlanExpired,
 } from '../lib/store-utils';
 import { normalizeIndianPhone, buildWhatsAppDispatch, formatOrderReceipt } from '../lib/whatsapp';
 import { Store, CartItem } from '../lib/types';
@@ -259,4 +260,29 @@ Sourdough Loaf, 280, Breads
   assert.deepEqual(parsed[0], { name: 'Chocolate Truffle Cake', price: 850, category: 'Cakes' });
   assert.deepEqual(parsed[1], { name: 'Red Velvet Cupcake', price: 450, category: 'General' });
   assert.deepEqual(parsed[2], { name: 'Sourdough Loaf', price: 280, category: 'Breads' });
+});
+
+test('isStorePlanExpired detects expired vs active paid subscriptions cleanly', () => {
+  assert.equal(isStorePlanExpired({ plan: 'pro', plan_expires_at: null }), false);
+  assert.equal(
+    isStorePlanExpired({
+      plan: 'pro',
+      plan_expires_at: new Date(Date.now() + 86400000).toISOString(),
+    }),
+    false
+  );
+  assert.equal(
+    isStorePlanExpired({
+      plan: 'business',
+      plan_expires_at: new Date(Date.now() - 86400000).toISOString(),
+    }),
+    true
+  );
+  assert.equal(
+    isStorePlanExpired({
+      plan: 'free',
+      plan_expires_at: new Date(Date.now() - 86400000).toISOString(),
+    }),
+    false
+  );
 });

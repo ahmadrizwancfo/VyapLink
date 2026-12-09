@@ -83,6 +83,8 @@ export interface Store {
   tracking_config?: TrackingConfig;
   plan: StorePlan;
   trial_ends_at: string;
+  plan_expires_at?: string | null;
+  is_suspended?: boolean;
   is_claimed: boolean;
   created_at: string;
   updated_at: string;
