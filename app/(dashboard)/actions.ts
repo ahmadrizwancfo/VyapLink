@@ -24,7 +24,9 @@ import {
   ProductVariant,
   ServiceConfig,
   StoreCoupon,
+  StoreLayoutMode,
   StoreOrderStatus,
+  StoreThemeId,
   TrackingConfig,
 } from '@/lib/types';
 
@@ -165,6 +167,7 @@ export interface UpsertProductInput {
   durationMins?: number | null;
   urgencyTag?: string | null;
   upsellProductIds?: string[];
+  isFeatured?: boolean;
   isSoldOut?: boolean;
   isAvailable: boolean;
 }
@@ -234,6 +237,7 @@ export async function upsertProductAction(input: UpsertProductInput) {
       store.business_type === 'service' && input.durationMins ? Number(input.durationMins) : null,
     urgency_tag: input.urgencyTag?.trim() || null,
     upsell_product_ids: cleanUpsells,
+    is_featured: Boolean(input.isFeatured),
     is_sold_out: Boolean(input.isSoldOut),
     is_available: input.isAvailable,
   };
@@ -422,7 +426,10 @@ export interface UpdateStoreSettingsInput {
   whatsappNumber: string;
   instagramHandle?: string;
   logoUrl?: string | null;
+  coverUrl?: string | null;
   accentColor: string;
+  themeId?: StoreThemeId;
+  layoutMode?: StoreLayoutMode;
   serviceConfig?: ServiceConfig;
   paymentSettings?: PaymentSettings;
   coupons?: StoreCoupon[];
@@ -570,7 +577,10 @@ export async function updateStoreSettingsAction(input: UpdateStoreSettingsInput)
       whatsapp_number: normalizedPhone,
       instagram_handle: cleanInstagram,
       logo_url: input.logoUrl !== undefined ? input.logoUrl : store.logo_url,
+      cover_url: input.coverUrl !== undefined ? input.coverUrl : store.cover_url || null,
       accent_color: input.accentColor || store.accent_color,
+      theme_id: input.themeId || store.theme_id || 'warm_editorial',
+      layout_mode: input.layoutMode || store.layout_mode || 'auto',
       service_config: input.serviceConfig || store.service_config,
       payment_settings: nextPaymentSettings,
       coupons: cleanCoupons,

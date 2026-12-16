@@ -13,6 +13,8 @@ import {
   isValidGa4Id,
   normalizeCustomDomain,
   isValidCustomDomain,
+  STORE_THEMES,
+  resolveStoreLayout,
 } from '../lib/constants';
 import {
   getStorePlanStatus,
@@ -285,4 +287,14 @@ test('isStorePlanExpired detects expired vs active paid subscriptions cleanly', 
     }),
     false
   );
+});
+
+test('STORE_THEMES and resolveStoreLayout provide 4 themes and smart category defaults', () => {
+  assert.equal(Object.keys(STORE_THEMES).length, 4);
+  assert.equal(resolveStoreLayout('auto', 'retail'), 'grid');
+  assert.equal(resolveStoreLayout('auto', 'general'), 'grid');
+  assert.equal(resolveStoreLayout('auto', 'food'), 'list');
+  assert.equal(resolveStoreLayout('auto', 'service'), 'list');
+  assert.equal(resolveStoreLayout('grid', 'food'), 'grid');
+  assert.equal(resolveStoreLayout('list', 'retail'), 'list');
 });

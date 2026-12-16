@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Store, ServiceConfig, StoreCoupon } from '@/lib/types';
-import { ACCENT_PRESETS, TRUST_BADGE_PRESETS } from '@/lib/constants';
+import { Store, ServiceConfig, StoreCoupon, StoreLayoutMode, StoreThemeId } from '@/lib/types';
+import { ACCENT_PRESETS, STORE_THEMES, TRUST_BADGE_PRESETS } from '@/lib/constants';
 import { getStorePlanStatus } from '@/lib/store-utils';
 import { CompressedImageResult } from '@/lib/image-compressor';
 import { createClient } from '@/lib/supabase/client';
@@ -36,8 +36,12 @@ export function SettingsClient({ store }: SettingsClientProps) {
   );
   const [instagramHandle, setInstagramHandle] = useState(store.instagram_handle || '');
   const [accentColor, setAccentColor] = useState(store.accent_color || '#DC4405');
+  const [themeId, setThemeId] = useState<StoreThemeId>(store.theme_id || 'warm_editorial');
+  const [layoutMode, setLayoutMode] = useState<StoreLayoutMode>(store.layout_mode || 'auto');
   const [logoUrl, setLogoUrl] = useState<string | null>(store.logo_url);
   const [compressedLogo, setCompressedLogo] = useState<CompressedImageResult | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(store.cover_url || null);
+  const [compressedCover, setCompressedCover] = useState<CompressedImageResult | null>(null);
 
   const [serviceConfig, setServiceConfig] = useState<ServiceConfig>(
     store.service_config || {
@@ -178,6 +182,32 @@ export function SettingsClient({ store }: SettingsClientProps) {
         setCompressedLogo(null);
       }
 
+      let finalCoverUrl = coverUrl;
+      if (compressedCover) {
+        const supabase = createClient();
+        const fileId =
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}`;
+        const objectPath = `${store.id}/cover-${fileId}.${compressedCover.ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('vyaplink-media')
+          .upload(objectPath, compressedCover.blob, {
+            contentType: compressedCover.mimeType,
+            cacheControl: '31536000',
+            upsert: false,
+          });
+        if (uploadErr) {
+          setError(`Cover upload failed: ${uploadErr.message}`);
+          setSaving(false);
+          return;
+        }
+        const { data } = supabase.storage.from('vyaplink-media').getPublicUrl(objectPath);
+        finalCoverUrl = data.publicUrl;
+        setCoverUrl(finalCoverUrl);
+        setCompressedCover(null);
+      }
+
       const res = await updateStoreSettingsAction({
         name,
         tagline,
@@ -185,7 +215,10 @@ export function SettingsClient({ store }: SettingsClientProps) {
         whatsappNumber,
         instagramHandle,
         logoUrl: finalLogoUrl,
+        coverUrl: finalCoverUrl,
         accentColor,
+        themeId,
+        layoutMode,
         serviceConfig: {
           ...serviceConfig,
           is_paused: isPaused,
@@ -241,16 +274,102 @@ export function SettingsClient({ store }: SettingsClientProps) {
         <div className="p-5 bg-dash-card border border-dash-border rounded-2xl shadow-xs space-y-4">
           <h2 className="font-bold text-sm text-dash-text">Shop Profile &amp; Branding</h2>
 
-          <ImageUploadField
-            label="Store Logo"
-            currentUrl={logoUrl}
-            onCompressedFile={(res, previewUrl) => {
-              setCompressedLogo(res);
-              if (!res && previewUrl === null) {
-                setLogoUrl(null);
-              }
-            }}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <ImageUploadField
+              label="Store Logo"
+              currentUrl={logoUrl}
+              onCompressedFile={(res, previewUrl) => {
+                setCompressedLogo(res);
+                if (!res && previewUrl === null) {
+                  setLogoUrl(null);
+                }
+              }}
+            />
+
+            <ImageUploadField
+              label="Cover Banner (Optional)"
+              currentUrl={coverUrl}
+              onCompressedFile={(res, previewUrl) => {
+                setCompressedCover(res);
+                if (!res && previewUrl === null) {
+                  setCoverUrl(null);
+                }
+              }}
+            />
+          </div>
+
+          {/* Storefront Theme Picker */}
+          <div className="space-y-2 pt-1">
+            <label className="block text-xs font-semibold text-dash-muted">
+              Storefront Theme &amp; Vibe
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {Object.values(STORE_THEMES).map((theme) => {
+                const active = themeId === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setThemeId(theme.id)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      active
+                        ? 'border-dash-primary ring-2 ring-dash-primary/25 bg-dash-bg'
+                        : 'border-dash-border bg-white hover:border-dash-primary/50'
+                    }`}
+                  >
+                    <div
+                      className="w-full h-8 rounded-lg border border-black/10 mb-2 flex items-center px-2 gap-1.5"
+                      style={{ backgroundColor: theme.previewBg }}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: accentColor }}
+                      />
+                      <span
+                        className="h-2 w-10 rounded-full opacity-80"
+                        style={{ backgroundColor: theme.previewText }}
+                      />
+                    </div>
+                    <div className="text-xs font-bold text-dash-text">{theme.name}</div>
+                    <div className="text-[10px] text-dash-muted truncate">{theme.tagline}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Product Layout Mode */}
+          <div className="space-y-2 pt-1">
+            <label className="block text-xs font-semibold text-dash-muted">
+              Product Card Layout
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'auto', label: 'Smart Auto', sub: 'Best for category' },
+                  { id: 'grid', label: 'Boutique Grid', sub: '2-column photos' },
+                  { id: 'list', label: 'Classic Menu', sub: 'Compact rows' },
+                ] as const
+              ).map((opt) => {
+                const active = layoutMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setLayoutMode(opt.id)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      active
+                        ? 'bg-dash-text text-white border-dash-text'
+                        : 'bg-dash-bg text-dash-text border-dash-border hover:border-dash-primary'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{opt.label}</div>
+                    <div className="text-[10px] opacity-75">{opt.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-dash-muted">Business Name *</label>

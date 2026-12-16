@@ -6,7 +6,12 @@ import Script from 'next/script';
 import { Store, Product, CartItem, ProductVariant } from '@/lib/types';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
 import { getStorePlanStatus } from '@/lib/store-utils';
-import { isValidGa4Id, isValidMetaPixelId } from '@/lib/constants';
+import {
+  STORE_THEMES,
+  isValidGa4Id,
+  isValidMetaPixelId,
+  resolveStoreLayout,
+} from '@/lib/constants';
 import { copyTextSafe } from '@/lib/clipboard';
 import { StoreHeader } from './StoreHeader';
 import { CategoryBar } from './CategoryBar';
@@ -23,6 +28,7 @@ import {
   Search,
   Share2,
   ShoppingBag,
+  Sparkles,
   X,
 } from 'lucide-react';
 
@@ -213,21 +219,35 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartValue = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const activeTheme = STORE_THEMES[store.theme_id || 'warm_editorial'] || STORE_THEMES.warm_editorial;
+  const activeLayout = resolveStoreLayout(store.layout_mode, store.business_type);
+  const featuredProducts = products.filter(
+    (p) => p.is_featured && p.is_available && !p.is_sold_out
+  );
 
   return (
-    <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex flex-col relative shadow-xl">
-      {/* Top Announcement / Promo Bar */}
-      {store.promo_banner && (
-        <div
-          className="px-4 py-2 text-center text-xs font-bold text-white leading-snug"
-          style={{ backgroundColor: accent }}
-        >
-          {store.promo_banner}
-        </div>
-      )}
+    <div
+      className="min-h-dvh w-full bg-store-surface-warm/60"
+      style={
+        {
+          ...activeTheme.cssVars,
+          '--store-accent': accent,
+        } as React.CSSProperties
+      }
+    >
+      <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex flex-col relative shadow-2xl border-x border-store-border/50">
+        {/* Top Announcement / Promo Bar */}
+        {store.promo_banner && (
+          <div
+            className="px-4 py-2 text-center text-xs font-bold text-white leading-snug"
+            style={{ backgroundColor: accent }}
+          >
+            {store.promo_banner}
+          </div>
+        )}
 
-      {/* Store Header */}
-      <StoreHeader store={store} />
+        {/* Store Header */}
+        <StoreHeader store={store} />
 
       {/* Store Paused Banner */}
       {isPaused && (
@@ -277,8 +297,57 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         </div>
       )}
 
+      {/* Featured Picks Spotlight */}
+      {featuredProducts.length > 0 && selectedCategory === 'All' && !normalizedQuery && (
+        <section className="px-4 pt-3 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-store-muted">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+            <span>Featured Picks</span>
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            {featuredProducts.map((fp) => {
+              const fpPrice = fp.variants?.[0]?.price ?? fp.price;
+              return (
+                <button
+                  key={fp.id}
+                  type="button"
+                  onClick={() => {
+                    setQuickViewProduct(fp);
+                    setQuickViewVariant(fp.variants?.[0]);
+                    setActivePhotoIndex(0);
+                  }}
+                  className="w-36 shrink-0 rounded-2xl bg-store-surface border border-store-border shadow-store-card overflow-hidden text-left hover:border-store-border-strong transition-all"
+                >
+                  <div className="relative w-full h-24 bg-store-surface-warm">
+                    {fp.image_url ? (
+                      <Image
+                        src={fp.image_url}
+                        alt={fp.name}
+                        fill
+                        sizes="144px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-store-muted/35">
+                        <ShoppingBag className="w-5 h-5" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-2">
+                    <div className="text-[11px] font-bold text-store-text truncate">{fp.name}</div>
+                    <div className="font-price text-xs font-extrabold text-store-text mt-0.5">
+                      ₹{Number(fpPrice).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Products Feed */}
-      <main className="flex-1 p-4 space-y-3.5 pb-24">
+      <main className="flex-1 p-4 pb-24">
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center text-store-muted">
             <p className="text-sm font-semibold">
@@ -304,23 +373,26 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
             )}
           </div>
         ) : (
-          filteredProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              businessType={store.business_type}
-              accentColor={accent}
-              cartItems={cart}
-              allProducts={products}
-              onAddToCart={handleAddToCart}
-              onUpdateQuantity={handleUpdateQuantity}
-              onOpenQuickView={(p) => {
-                setQuickViewProduct(p);
-                setQuickViewVariant(p.variants?.[0]);
-                setActivePhotoIndex(0);
-              }}
-            />
-          ))
+          <div className={activeLayout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                businessType={store.business_type}
+                accentColor={accent}
+                layout={activeLayout}
+                cartItems={cart}
+                allProducts={products}
+                onAddToCart={handleAddToCart}
+                onUpdateQuantity={handleUpdateQuantity}
+                onOpenQuickView={(p) => {
+                  setQuickViewProduct(p);
+                  setQuickViewVariant(p.variants?.[0]);
+                  setActivePhotoIndex(0);
+                }}
+              />
+            ))}
+          </div>
         )}
       </main>
 
@@ -621,6 +693,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
           </Script>
         </>
       )}
+      </div>
     </div>
   );
 }

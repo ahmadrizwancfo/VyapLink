@@ -63,6 +63,97 @@ export const ACCENT_PRESETS = [
   { name: 'Espresso', hex: '#1C1917' },
 ] as const;
 
+export interface StoreThemeDefinition {
+  id: 'warm_editorial' | 'minimal_white' | 'midnight_luxe' | 'soft_pastel';
+  name: string;
+  tagline: string;
+  previewBg: string;
+  previewCard: string;
+  previewText: string;
+  cssVars: Record<string, string>;
+}
+
+export const STORE_THEMES: Record<StoreThemeDefinition['id'], StoreThemeDefinition> = {
+  warm_editorial: {
+    id: 'warm_editorial',
+    name: 'Warm Editorial',
+    tagline: 'Cardamom cream & espresso',
+    previewBg: '#FBF9F5',
+    previewCard: '#FFFFFF',
+    previewText: '#1C1917',
+    cssVars: {
+      '--store-bg': '36 33% 97%',
+      '--store-surface': '0 0% 100%',
+      '--store-surface-warm': '38 25% 94%',
+      '--store-text': '24 10% 10%',
+      '--store-muted': '24 6% 45%',
+      '--store-border': '33 20% 90%',
+      '--store-border-strong': '33 15% 82%',
+    },
+  },
+  minimal_white: {
+    id: 'minimal_white',
+    name: 'Minimal White',
+    tagline: 'Crisp gallery studio look',
+    previewBg: '#FAFAFA',
+    previewCard: '#FFFFFF',
+    previewText: '#0A0A0A',
+    cssVars: {
+      '--store-bg': '0 0% 98%',
+      '--store-surface': '0 0% 100%',
+      '--store-surface-warm': '0 0% 95%',
+      '--store-text': '0 0% 4%',
+      '--store-muted': '0 0% 42%',
+      '--store-border': '0 0% 91%',
+      '--store-border-strong': '0 0% 82%',
+    },
+  },
+  midnight_luxe: {
+    id: 'midnight_luxe',
+    name: 'Midnight Luxe',
+    tagline: 'Dark obsidian & warm ivory',
+    previewBg: '#121110',
+    previewCard: '#1C1A18',
+    previewText: '#F8F5EE',
+    cssVars: {
+      '--store-bg': '30 6% 7%',
+      '--store-surface': '30 8% 11%',
+      '--store-surface-warm': '30 7% 15%',
+      '--store-text': '42 36% 95%',
+      '--store-muted': '35 12% 65%',
+      '--store-border': '30 8% 19%',
+      '--store-border-strong': '30 8% 28%',
+    },
+  },
+  soft_pastel: {
+    id: 'soft_pastel',
+    name: 'Soft Pastel',
+    tagline: 'Blush linen & berry ink',
+    previewBg: '#FDF6F8',
+    previewCard: '#FFFFFF',
+    previewText: '#23191E',
+    cssVars: {
+      '--store-bg': '342 54% 98%',
+      '--store-surface': '0 0% 100%',
+      '--store-surface-warm': '340 40% 94%',
+      '--store-text': '330 17% 12%',
+      '--store-muted': '330 10% 45%',
+      '--store-border': '340 30% 90%',
+      '--store-border-strong': '340 22% 82%',
+    },
+  },
+};
+
+export function resolveStoreLayout(
+  layoutMode: 'auto' | 'grid' | 'list' | undefined,
+  businessType: BusinessType
+): 'grid' | 'list' {
+  if (layoutMode === 'grid' || layoutMode === 'list') {
+    return layoutMode;
+  }
+  return businessType === 'retail' || businessType === 'general' ? 'grid' : 'list';
+}
+
 export type OnboardingCategoryId =
   | 'food_beverages'
   | 'fashion_apparel'

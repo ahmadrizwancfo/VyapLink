@@ -1,6 +1,8 @@
 export type BusinessType = 'food' | 'service' | 'retail' | 'general';
 export type StorePlan = 'trial' | 'free' | 'pro' | 'business';
 export type DietaryType = 'veg' | 'non_veg' | null;
+export type StoreThemeId = 'warm_editorial' | 'minimal_white' | 'midnight_luxe' | 'soft_pastel';
+export type StoreLayoutMode = 'auto' | 'grid' | 'list';
 
 export interface ProductVariant {
   label: string;
@@ -72,7 +74,10 @@ export interface Store {
   whatsapp_number: string;
   instagram_handle: string | null;
   logo_url: string | null;
+  cover_url?: string | null;
   accent_color: string;
+  theme_id?: StoreThemeId;
+  layout_mode?: StoreLayoutMode;
   service_config: ServiceConfig;
   payment_settings: PaymentSettings;
   coupons?: StoreCoupon[];
@@ -105,6 +110,7 @@ export interface Product {
   duration_mins: number | null;
   urgency_tag?: string | null;
   upsell_product_ids?: string[] | null;
+  is_featured?: boolean;
   is_sold_out?: boolean;
   is_available: boolean;
   sort_order: number;

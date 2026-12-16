@@ -59,6 +59,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
   const [extraGalleryUrls, setExtraGalleryUrls] = useState<string[]>([]);
   const [uploadingExtraPhoto, setUploadingExtraPhoto] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [isSoldOut, setIsSoldOut] = useState(false);
   const [urgencyTag, setUrgencyTag] = useState('');
   const [upsellProductIds, setUpsellProductIds] = useState<string[]>([]);
@@ -91,6 +92,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
     setCompressedFile(null);
     setExtraGalleryUrls([]);
     setIsAvailable(true);
+    setIsFeatured(false);
     setIsSoldOut(false);
     setUrgencyTag('');
     setUpsellProductIds([]);
@@ -116,6 +118,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
         .slice(0, 2)
     );
     setIsAvailable(product.is_available);
+    setIsFeatured(Boolean(product.is_featured));
     setIsSoldOut(Boolean(product.is_sold_out));
     setUrgencyTag(product.urgency_tag || '');
     setUpsellProductIds(product.upsell_product_ids || []);
@@ -216,6 +219,7 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
         dietaryType: isFood ? dietaryType : null,
         variants: cleanVariants.map((v) => ({ label: v.label.trim(), price: Number(v.price) })),
         durationMins: isService ? Number(durationMins) || 60 : null,
+        isFeatured,
         isSoldOut,
         isAvailable,
         urgencyTag: urgencyTag.trim() || null,
@@ -459,6 +463,11 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                   {product.variants && product.variants.length > 0 && (
                     <span className="text-[11px] bg-dash-bg px-1.5 py-0.5 rounded border border-dash-border">
                       {product.variants.length} options
+                    </span>
+                  )}
+                  {product.is_featured && (
+                    <span className="text-[10px] font-bold uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">
+                      Featured
                     </span>
                   )}
                   {!product.is_available && (
@@ -900,6 +909,23 @@ export function ProductsManager({ store, initialProducts }: ProductsManagerProps
                   checked={isAvailable}
                   onChange={(e) => setIsAvailable(e.target.checked)}
                   className="w-4 h-4 accent-emerald-600"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-dash-bg border border-dash-border cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-dash-text block">
+                    Feature on top of shop
+                  </span>
+                  <span className="text-[11px] text-dash-muted">
+                    Highlights this item in your Featured Picks carousel
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isFeatured}
+                  onChange={(e) => setIsFeatured(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600"
                 />
               </label>
 

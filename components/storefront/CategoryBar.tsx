@@ -26,7 +26,7 @@ export function CategoryBar({
           className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill text-xs font-semibold transition-all border ${
             vegOnly
               ? 'bg-[#F0FDF4] text-[#15803D] border-[#15803D] shadow-sm'
-              : 'bg-white text-store-muted border-store-border hover:border-store-border-strong'
+              : 'bg-store-surface text-store-muted border-store-border hover:border-store-border-strong'
           }`}
         >
           <span className="w-2 h-2 rounded-full bg-[#15803D]" />
@@ -41,8 +41,8 @@ export function CategoryBar({
           onClick={() => onSelectCategory(cat)}
           className={`shrink-0 px-3.5 py-1.5 rounded-pill text-xs transition-all ${
             selectedCategory === cat
-              ? 'bg-store-text text-white font-semibold shadow-sm'
-              : 'bg-white text-store-muted border border-store-border hover:text-store-text font-medium'
+              ? 'bg-store-text text-store-surface font-semibold shadow-sm'
+              : 'bg-store-surface text-store-muted border border-store-border hover:text-store-text font-medium'
           }`}
         >
           {cat}
