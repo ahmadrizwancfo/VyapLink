@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'crypto';
+import { verifyRazorpaySignature } from '../lib/razorpay';
 import {
   formatSlugCandidate,
   validateSlug,
@@ -297,4 +299,18 @@ test('STORE_THEMES and resolveStoreLayout provide 4 themes and smart category de
   assert.equal(resolveStoreLayout('auto', 'service'), 'list');
   assert.equal(resolveStoreLayout('grid', 'food'), 'grid');
   assert.equal(resolveStoreLayout('list', 'retail'), 'list');
+});
+
+test('verifyRazorpaySignature validates HMAC-SHA256 signatures and rejects tampering', () => {
+  const secret = 'test_secret_123';
+  const orderId = 'order_ABC123';
+  const paymentId = 'pay_XYZ789';
+  const validSig = crypto
+    .createHmac('sha256', secret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+
+  assert.equal(verifyRazorpaySignature(orderId, paymentId, validSig, secret), true);
+  assert.equal(verifyRazorpaySignature(orderId, paymentId, 'tampered_sig', secret), false);
+  assert.equal(verifyRazorpaySignature('', paymentId, validSig, secret), false);
 });

@@ -61,6 +61,7 @@ export function BagDrawer({
   const [customerNote, setCustomerNote] = useState('');
   const [copied, setCopied] = useState(false);
   const [upiCopied, setUpiCopied] = useState(false);
+  const [payingRazorpay, setPayingRazorpay] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<StoreCoupon | null>(null);
@@ -143,23 +144,72 @@ export function BagDrawer({
       ? store.payment_settings.cashfree_app_id?.trim()
       : null;
 
-  const handleRazorpayPay = () => {
-    if (!razorpayKeyId || totalAmount <= 0) return;
+  const handleRazorpayPay = async () => {
+    const activeKey = razorpayKeyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    if (!activeKey || totalAmount < 1) return;
     if (!customerName.trim() || !customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 10) {
       setErrorMsg('Please enter your name and 10-digit WhatsApp number before paying.');
       return;
     }
     setErrorMsg('');
+    setPayingRazorpay(true);
 
-    const openModal = () => {
-      const w = window as unknown as {
-        Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
+    try {
+      const orderRes = await fetch('/api/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: Math.round(totalAmount * 100),
+          currency: 'INR',
+          receipt: `vl_${store.slug.slice(0, 12)}_${Date.now()}`,
+        }),
+      });
+      const orderData = (await orderRes.json()) as {
+        order_id?: string;
+        amount?: number;
+        currency?: string;
+        error?: string;
       };
-      if (!w.Razorpay) return;
+      if (!orderRes.ok || !orderData.order_id) {
+        setErrorMsg(orderData.error || 'Could not initiate Razorpay order.');
+        setPayingRazorpay(false);
+        return;
+      }
+
+      const loadScript = () =>
+        new Promise<void>((resolve, reject) => {
+          const w = window as unknown as { Razorpay?: unknown };
+          if (w.Razorpay) {
+            resolve();
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Failed to load Razorpay script'));
+          document.body.appendChild(script);
+        });
+
+      await loadScript();
+
+      const w = window as unknown as {
+        Razorpay?: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+        };
+      };
+      if (!w.Razorpay) {
+        setErrorMsg('Razorpay checkout unavailable. Please try WhatsApp order.');
+        setPayingRazorpay(false);
+        return;
+      }
+
       const rzp = new w.Razorpay({
-        key: razorpayKeyId,
-        amount: Math.round(totalAmount * 100),
-        currency: 'INR',
+        key: activeKey,
+        order_id: orderData.order_id,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
         name: store.name,
         description: `Order from ${store.name}`,
         prefill: {
@@ -167,39 +217,67 @@ export function BagDrawer({
           contact: customerPhone.trim(),
         },
         theme: { color: accent },
-        handler: (response: { razorpay_payment_id?: string }) => {
-          const payNote = response?.razorpay_payment_id
-            ? `[Paid Online via Razorpay: ${response.razorpay_payment_id}]`
-            : '[Paid Online via Razorpay]';
-          const paidDetails: CheckoutDetails = {
-            customerName: customerName.trim(),
-            customerPhone: customerPhone.trim(),
-            fulfillmentType,
-            date,
-            timeSlot,
-            address: address.trim(),
-            customerNote: [customerNote.trim(), payNote].filter(Boolean).join(' | '),
-            couponCode: appliedCoupon?.code,
-            discountAmount: discountAmount > 0 ? discountAmount : undefined,
-          };
-          const dispatch = buildWhatsAppDispatch(store, items, paidDetails);
-          window.location.href = dispatch.whatsappUrl;
+        modal: {
+          ondismiss: () => {
+            setPayingRazorpay(false);
+            setErrorMsg('Payment cancelled. You can try again or send order via WhatsApp.');
+          },
+        },
+        handler: async (response: {
+          razorpay_payment_id?: string;
+          razorpay_order_id?: string;
+          razorpay_signature?: string;
+        }) => {
+          try {
+            const verifyRes = await fetch('/api/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = (await verifyRes.json()) as { verified?: boolean; error?: string };
+            if (!verifyRes.ok || !verifyData.verified) {
+              setErrorMsg(verifyData.error || 'Payment verification failed. Contact support.');
+              setPayingRazorpay(false);
+              return;
+            }
+
+            const payNote = `[Paid & Verified via Razorpay: ${response.razorpay_payment_id}]`;
+            const paidDetails: CheckoutDetails = {
+              customerName: customerName.trim(),
+              customerPhone: customerPhone.trim(),
+              fulfillmentType,
+              date,
+              timeSlot,
+              address: address.trim(),
+              customerNote: [customerNote.trim(), payNote].filter(Boolean).join(' | '),
+              couponCode: appliedCoupon?.code,
+              discountAmount: discountAmount > 0 ? discountAmount : undefined,
+              deliveryFee: deliveryFee > 0 ? deliveryFee : undefined,
+            };
+            const dispatch = buildWhatsAppDispatch(store, items, paidDetails);
+            setPayingRazorpay(false);
+            window.location.href = dispatch.whatsappUrl;
+          } catch {
+            setErrorMsg('Could not verify payment. Please contact the seller.');
+            setPayingRazorpay(false);
+          }
         },
       });
-      rzp.open();
-    };
 
-    const w = window as unknown as { Razorpay?: unknown };
-    if (w.Razorpay) {
-      openModal();
-      return;
+      rzp.on('payment.failed', (resp) => {
+        setErrorMsg(resp?.error?.description || 'Payment failed. Please try another method.');
+        setPayingRazorpay(false);
+      });
+
+      rzp.open();
+    } catch {
+      setErrorMsg('Could not load Razorpay checkout. Please try WhatsApp order.');
+      setPayingRazorpay(false);
     }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = openModal;
-    script.onerror = () => setErrorMsg('Could not load Razorpay checkout. Please try WhatsApp order.');
-    document.body.appendChild(script);
   };
   const upiDeepLink = upiId
     ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(store.name)}&am=${totalAmount.toFixed(
@@ -794,11 +872,15 @@ export function BagDrawer({
                   </div>
                   <button
                     type="button"
-                    disabled={isPaused || belowMinOrder}
+                    disabled={isPaused || belowMinOrder || payingRazorpay}
                     onClick={handleRazorpayPay}
                     className="w-full py-2.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                   >
-                    <span>Pay ₹{Number(totalAmount).toLocaleString('en-IN')} Online Now</span>
+                    <span>
+                      {payingRazorpay
+                        ? 'Opening Razorpay...'
+                        : `Pay ₹${Number(totalAmount).toLocaleString('en-IN')} Online Now`}
+                    </span>
                   </button>
                 </div>
               )}
