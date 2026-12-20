@@ -443,12 +443,12 @@ export function BagDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-stretch justify-center sm:justify-end bg-black/60 backdrop-blur-sm animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-md max-h-[85dvh] bg-store-surface rounded-t-mobile-drawer shadow-store-drawer flex flex-col overflow-hidden animate-drawer-slide-up pb-safe">
-        {/* Touch Drag-Handle */}
-        <div className="w-full flex items-center justify-center pt-3 pb-2 cursor-grab">
+      <div className="relative z-10 w-full max-w-md max-h-[85dvh] sm:h-dvh sm:max-h-dvh bg-store-surface rounded-t-mobile-drawer sm:rounded-none sm:rounded-l-2xl shadow-store-drawer flex flex-col overflow-hidden animate-drawer-slide-up pb-safe">
+        {/* Touch Drag-Handle (mobile only) */}
+        <div className="sm:hidden w-full flex items-center justify-center pt-3 pb-2 cursor-grab">
           <div className="w-10 h-1 rounded-full bg-store-border-strong" />
         </div>
 

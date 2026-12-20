@@ -321,13 +321,13 @@ export function ProductCard({
         </div>
 
         {/* Product Image Thumbnail */}
-        {product.image_url && (
-          <button
-            type="button"
-            onClick={() => onOpenQuickView?.(product)}
-            aria-label={`View ${product.name}`}
-            className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-store-surface-warm border border-store-border/60 cursor-pointer"
-          >
+        <button
+          type="button"
+          onClick={() => onOpenQuickView?.(product)}
+          aria-label={`View ${product.name}`}
+          className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-store-surface-warm border border-store-border/60 cursor-pointer flex items-center justify-center"
+        >
+          {product.image_url ? (
             <Image
               src={product.image_url}
               alt={product.name}
@@ -337,13 +337,15 @@ export function ProductCard({
                 isSoldOut ? 'opacity-55 grayscale-[35%]' : ''
               }`}
             />
-            {photoCount > 1 && (
-              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold">
-                1/{photoCount}
-              </span>
-            )}
-          </button>
-        )}
+          ) : (
+            <ShoppingBag className="w-6 h-6 text-store-muted/35" aria-hidden="true" />
+          )}
+          {photoCount > 1 && (
+            <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold">
+              1/{photoCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Frequently Bought Together Upsells */}

@@ -52,9 +52,9 @@ export function StoreHeader({ store }: { store: Store }) {
 
   return (
     <header className="relative bg-store-surface border-b border-store-border overflow-hidden">
-      {/* Editorial Cover Banner */}
+      {/* Full-Width Responsive Editorial Cover Banner */}
       <div
-        className="relative h-32 sm:h-36 w-full overflow-hidden"
+        className="relative h-32 sm:h-44 md:h-52 w-full overflow-hidden"
         style={
           store.cover_url
             ? undefined
@@ -68,7 +68,7 @@ export function StoreHeader({ store }: { store: Store }) {
             src={store.cover_url}
             alt={`${store.name} cover`}
             fill
-            sizes="480px"
+            sizes="1200px"
             className="object-cover"
             priority
           />
@@ -81,10 +81,10 @@ export function StoreHeader({ store }: { store: Store }) {
             }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
 
-        {/* Top-Right Quick Actions over Cover */}
-        <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+        {/* Mobile Top-Right Quick Actions over Cover */}
+        <div className="md:hidden absolute top-3 right-3 flex items-center gap-2 z-10">
           <Link
             href={`/${store.slug}/track`}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white hover:bg-black/65 transition-colors"
@@ -109,80 +109,102 @@ export function StoreHeader({ store }: { store: Store }) {
       </div>
 
       {/* Brand Identity Block */}
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5 relative">
-        <div className="flex items-end justify-between gap-3 -mt-9 mb-3">
-          <div className="relative w-18 h-18 sm:w-20 sm:h-20 w-[72px] h-[72px] shrink-0 rounded-2xl overflow-hidden bg-store-surface-warm border-2 border-store-surface ring-2 ring-store-border shadow-md">
-            {store.logo_url ? (
-              <Image
-                src={store.logo_url}
-                alt={store.name}
-                fill
-                sizes="80px"
-                className="object-cover"
-                priority
-              />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center font-extrabold text-2xl text-white"
-                style={{ backgroundColor: accent }}
-              >
-                {store.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-          </div>
-
-          {store.instagram_handle && (
-            <a
-              href={`https://instagram.com/${store.instagram_handle}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-store-surface-warm border border-store-border text-xs font-semibold text-store-text hover:border-store-border-strong transition-colors"
-            >
-              <InstagramIcon className="w-3.5 h-3.5 text-pink-600" />
-              <span>@{store.instagram_handle}</span>
-            </a>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-bold text-xl sm:text-2xl text-store-text tracking-tight leading-tight">
-              {store.name}
-            </h1>
-            {(store.plan === 'pro' || store.plan === 'business') && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
-                Verified
-              </span>
-            )}
-          </div>
-
-          {store.tagline && (
-            <p className="text-xs sm:text-sm text-store-muted leading-relaxed">
-              {store.tagline}
-            </p>
-          )}
-
-          {store.city && (
-            <div className="flex items-center gap-1 text-xs text-store-muted font-medium pt-0.5">
-              <MapPin className="w-3.5 h-3.5 text-store-muted/80" aria-hidden="true" />
-              <span>{store.city}</span>
-            </div>
-          )}
-
-          {store.trust_badges && store.trust_badges.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {store.trust_badges.map((badge) => (
-                <span
-                  key={badge}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-store-surface-warm border border-store-border text-[10px] font-semibold text-store-text"
+      <div className="max-w-6xl mx-auto px-4 pb-5 sm:px-6 sm:pb-6 relative">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div className="flex items-end gap-4">
+            <div className="relative -mt-10 md:-mt-12 w-[76px] h-[76px] md:w-24 md:h-24 shrink-0 rounded-2xl overflow-hidden bg-store-surface-warm border-2 border-store-surface ring-2 ring-store-border shadow-lg">
+              {store.logo_url ? (
+                <Image
+                  src={store.logo_url}
+                  alt={store.name}
+                  fill
+                  sizes="96px"
+                  className="object-cover"
+                  priority
+                />
+              ) : (
+                <div
+                  className="w-full h-full flex items-center justify-center font-extrabold text-2xl md:text-3xl text-white"
+                  style={{ backgroundColor: accent }}
                 >
-                  <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" aria-hidden="true" />
-                  {badge}
-                </span>
-              ))}
+                  {store.name.charAt(0).toUpperCase()}
+                </div>
+              )}
             </div>
-          )}
+
+            <div className="pt-2 space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-bold text-xl sm:text-2xl md:text-3xl text-store-text tracking-tight leading-tight">
+                  {store.name}
+                </h1>
+                {(store.plan === 'pro' || store.plan === 'business') && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
+                    Verified
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 flex-wrap text-xs text-store-muted font-medium">
+                {store.city && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-store-muted/80" aria-hidden="true" />
+                    {store.city}
+                  </span>
+                )}
+                {store.tagline && (
+                  <span className="text-store-muted line-clamp-1">{store.tagline}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Actions & Social Pill */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {store.instagram_handle && (
+              <a
+                href={`https://instagram.com/${store.instagram_handle}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-store-surface-warm border border-store-border text-xs font-semibold text-store-text hover:border-store-border-strong transition-colors"
+              >
+                <InstagramIcon className="w-3.5 h-3.5 text-pink-600" />
+                <span>@{store.instagram_handle}</span>
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-store-surface-warm border border-store-border text-xs font-semibold text-store-text hover:border-store-border-strong transition-colors"
+            >
+              {shared ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Share Shop</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
+
+        {store.trust_badges && store.trust_badges.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-3">
+            {store.trust_badges.map((badge) => (
+              <span
+                key={badge}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-store-surface-warm border border-store-border text-[11px] font-semibold text-store-text"
+              >
+                <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" aria-hidden="true" />
+                {badge}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </header>
   );

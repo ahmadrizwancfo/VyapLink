@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import Script from 'next/script';
 import { Store, Product, CartItem, ProductVariant } from '@/lib/types';
 import { normalizeIndianPhone } from '@/lib/whatsapp';
@@ -23,6 +24,7 @@ import {
   ChevronRight,
   Flame,
   MessageCircle,
+  PackageSearch,
   PauseCircle,
   Plus,
   Search,
@@ -110,14 +112,24 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
   const metaPixelId = planStatus.isBusinessActive && isValidMetaPixelId(rawPixel) ? rawPixel.trim() : null;
   const ga4Id = planStatus.isBusinessActive && isValidGa4Id(rawGa4) ? rawGa4.trim().toUpperCase() : null;
 
-  // Extract unique categories
-  const rawCategories = Array.from(new Set(products.map((p) => p.category)));
-  const categories = ['All', ...rawCategories];
+  // Extract unique categories (case-insensitive deduplication)
+  const categoryMap = new Map<string, string>();
+  products.forEach((p) => {
+    const raw = (p.category || 'General').trim();
+    const key = raw.toLowerCase();
+    if (!categoryMap.has(key)) {
+      categoryMap.set(key, raw.charAt(0).toUpperCase() + raw.slice(1));
+    }
+  });
+  const categories = ['All', ...Array.from(categoryMap.values())];
 
   // Filter products based on selected category, search query, and veg-only toggle
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredProducts = products.filter((p) => {
-    if (selectedCategory !== 'All' && p.category !== selectedCategory) {
+    if (
+      selectedCategory !== 'All' &&
+      (p.category || 'General').trim().toLowerCase() !== selectedCategory.toLowerCase()
+    ) {
       return false;
     }
     if (isFood && vegOnly && p.dietary_type !== 'veg') {
@@ -227,7 +239,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
 
   return (
     <div
-      className="min-h-dvh w-full bg-store-surface-warm/60"
+      className="min-h-dvh w-full bg-store-bg text-store-text flex flex-col relative"
       style={
         {
           ...activeTheme.cssVars,
@@ -235,25 +247,98 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         } as React.CSSProperties
       }
     >
-      <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex flex-col relative shadow-2xl border-x border-store-border/50">
-        {/* Top Announcement / Promo Bar */}
-        {store.promo_banner && (
-          <div
-            className="px-4 py-2 text-center text-xs font-bold text-white leading-snug"
-            style={{ backgroundColor: accent }}
-          >
-            {store.promo_banner}
-          </div>
-        )}
+      {/* Top Announcement / Promo Bar */}
+      {store.promo_banner && (
+        <div
+          className="px-4 py-2 text-center text-xs font-bold text-white leading-snug"
+          style={{ backgroundColor: accent }}
+        >
+          {store.promo_banner}
+        </div>
+      )}
 
-        {/* Store Header */}
-        <StoreHeader store={store} />
+      {/* Desktop E-Commerce Top Navbar */}
+      <nav className="hidden md:block sticky top-0 z-30 h-14 bg-store-surface/95 backdrop-blur-md border-b border-store-border">
+        <div className="max-w-6xl mx-auto h-full px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-8 h-8 rounded-xl text-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden relative"
+              style={{ backgroundColor: accent }}
+            >
+              {store.logo_url ? (
+                <Image src={store.logo_url} alt={store.name} fill sizes="32px" className="object-cover" />
+              ) : (
+                store.name.charAt(0).toUpperCase()
+              )}
+            </span>
+            <span className="font-bold text-sm text-store-text truncate">{store.name}</span>
+          </div>
+
+          {products.length > 0 && (
+            <div className="relative flex-1 max-w-md">
+              <Search
+                className="w-4 h-4 text-store-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                placeholder={isService ? 'Search services...' : 'Search products...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-8 py-1.5 bg-store-bg border border-store-border rounded-xl text-store-text placeholder:text-store-muted/70 focus:outline-none focus:border-store-border-strong"
+                style={{ fontSize: '16px' }}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-store-muted hover:text-store-text"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href={`/${store.slug}/track`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-store-surface-warm border border-store-border text-xs font-bold text-store-text hover:border-store-border-strong transition-colors"
+            >
+              <PackageSearch className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Track Order</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsBagOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-white text-xs font-bold shadow-xs hover:opacity-95 active:scale-95 transition-all"
+              style={{ backgroundColor: accent }}
+            >
+              <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {totalCartCount > 0
+                  ? `${totalCartCount} • ₹${Number(totalCartValue).toLocaleString('en-IN')}`
+                  : isService
+                  ? 'Booking'
+                  : 'Bag (0)'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Store Header */}
+      <StoreHeader store={store} />
 
       {/* Store Paused Banner */}
       {isPaused && (
-        <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-start gap-2 text-xs text-amber-900">
-          <PauseCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="font-medium leading-relaxed">{pauseNote}</p>
+        <div className="bg-amber-50 border-b border-amber-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-start gap-2 text-xs text-amber-900">
+            <PauseCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="font-medium leading-relaxed">{pauseNote}</p>
+          </div>
         </div>
       )}
 
@@ -267,9 +352,9 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         onToggleVegOnly={() => setVegOnly(!vegOnly)}
       />
 
-      {/* Search Bar */}
+      {/* Mobile Search Bar (desktop uses top navbar search) */}
       {products.length > 0 && (
-        <div className="px-4 pt-3">
+        <div className="md:hidden max-w-6xl w-full mx-auto px-4 pt-3">
           <div className="relative">
             <Search
               className="w-4 h-4 text-store-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -299,12 +384,12 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
 
       {/* Featured Picks Spotlight */}
       {featuredProducts.length > 0 && selectedCategory === 'All' && !normalizedQuery && (
-        <section className="px-4 pt-3 space-y-2">
+        <section className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-store-muted">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
             <span>Featured Picks</span>
           </div>
-          <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
             {featuredProducts.map((fp) => {
               const fpPrice = fp.variants?.[0]?.price ?? fp.price;
               return (
@@ -316,25 +401,25 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
                     setQuickViewVariant(fp.variants?.[0]);
                     setActivePhotoIndex(0);
                   }}
-                  className="w-36 shrink-0 rounded-2xl bg-store-surface border border-store-border shadow-store-card overflow-hidden text-left hover:border-store-border-strong transition-all"
+                  className="w-40 sm:w-48 shrink-0 rounded-2xl bg-store-surface border border-store-border shadow-store-card overflow-hidden text-left hover:border-store-border-strong transition-all"
                 >
-                  <div className="relative w-full h-24 bg-store-surface-warm">
+                  <div className="relative w-full h-28 sm:h-32 bg-store-surface-warm">
                     {fp.image_url ? (
                       <Image
                         src={fp.image_url}
                         alt={fp.name}
                         fill
-                        sizes="144px"
+                        sizes="192px"
                         className="object-cover"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-store-muted/35">
-                        <ShoppingBag className="w-5 h-5" />
+                        <ShoppingBag className="w-6 h-6" />
                       </div>
                     )}
                   </div>
-                  <div className="p-2">
-                    <div className="text-[11px] font-bold text-store-text truncate">{fp.name}</div>
+                  <div className="p-2.5">
+                    <div className="text-xs font-bold text-store-text truncate">{fp.name}</div>
                     <div className="font-price text-xs font-extrabold text-store-text mt-0.5">
                       ₹{Number(fpPrice).toLocaleString('en-IN')}
                     </div>
@@ -346,8 +431,8 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         </section>
       )}
 
-      {/* Products Feed */}
-      <main className="flex-1 p-4 pb-24">
+      {/* Products Feed (Responsive Multi-Column E-Commerce Grid) */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-24">
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center text-store-muted">
             <p className="text-sm font-semibold">
@@ -373,7 +458,13 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
             )}
           </div>
         ) : (
-          <div className={activeLayout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>
+          <div
+            className={
+              activeLayout === 'grid'
+                ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4'
+                : 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
+            }
+          >
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -396,9 +487,9 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         )}
       </main>
 
-      {/* Floating Bottom Bag Sticky Bar */}
+      {/* Mobile Floating Bottom Bag Sticky Bar */}
       {totalCartCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 p-4 pointer-events-none">
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 p-4 pointer-events-none">
           <div className="max-w-md mx-auto">
             <button
               type="button"
@@ -424,7 +515,7 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         </div>
       )}
 
-      {/* Floating Seller WhatsApp Inquiry Button (bottom-left, avoids View Bag overlap) */}
+      {/* Floating Seller WhatsApp Inquiry Button */}
       <a
         href={`https://api.whatsapp.com/send?phone=${normalizeIndianPhone(
           store.whatsapp_number
@@ -434,8 +525,8 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Ask ${store.name} a question on WhatsApp`}
-        className={`fixed left-4 z-30 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-whatsapp hover:bg-whatsapp-hover text-white font-bold text-xs shadow-store-float transition-all active:scale-95 ${
-          totalCartCount > 0 ? 'bottom-20' : 'bottom-5'
+        className={`fixed right-4 md:right-6 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-whatsapp hover:bg-whatsapp-hover text-white font-bold text-xs shadow-store-float transition-all active:scale-95 ${
+          totalCartCount > 0 ? 'bottom-20 md:bottom-6' : 'bottom-5 md:bottom-6'
         }`}
       >
         <MessageCircle className="w-4 h-4 fill-white text-white" aria-hidden="true" />
@@ -693,7 +784,6 @@ export function StorefrontClient({ store, products }: StorefrontClientProps) {
           </Script>
         </>
       )}
-      </div>
     </div>
   );
 }

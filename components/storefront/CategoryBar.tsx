@@ -18,7 +18,8 @@ export function CategoryBar({
   onToggleVegOnly,
 }: CategoryBarProps) {
   return (
-    <div className="sticky top-0 z-20 bg-store-bg/95 backdrop-blur-md border-b border-store-border px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+    <div className="sticky top-0 md:top-14 z-20 bg-store-bg/95 backdrop-blur-md border-b border-store-border">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
       {showVegToggle && (
         <button
           type="button"
@@ -48,6 +49,7 @@ export function CategoryBar({
           {cat}
         </button>
       ))}
+      </div>
     </div>
   );
 }

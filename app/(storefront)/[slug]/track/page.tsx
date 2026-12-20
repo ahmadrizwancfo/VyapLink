@@ -77,10 +77,11 @@ export default async function PublicOrderTrackPage({ params, searchParams }: Tra
   const accent = store.accent_color || '#DC4405';
 
   return (
-    <div className="min-h-dvh max-w-md mx-auto bg-store-bg text-store-text flex flex-col shadow-xl">
+    <div className="min-h-dvh w-full bg-store-bg text-store-text flex flex-col">
       <div className="h-2 w-full" style={{ backgroundColor: accent }} />
 
-      <header className="p-4 bg-store-surface border-b border-store-border flex items-center justify-between gap-3">
+      <header className="bg-store-surface border-b border-store-border">
+        <div className="max-w-2xl mx-auto p-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-bold text-base text-store-text truncate">{store.name}</h1>
           <p className="text-xs text-store-muted">Track Your Order</p>
@@ -92,9 +93,10 @@ export default async function PublicOrderTrackPage({ params, searchParams }: Tra
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Shop</span>
         </Link>
+        </div>
       </header>
 
-      <main className="flex-1 p-4 space-y-4">
+      <main className="flex-1 max-w-2xl w-full mx-auto p-4 space-y-4">
         <form method="GET" className="flex gap-2">
           <input
             type="text"
