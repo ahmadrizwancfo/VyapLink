@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { QRCodeSVG } from 'qrcode.react';
 import { Store } from '@/lib/types';
 import { VYAPLINK_BUSINESS_UPGRADE, VYAPLINK_PRO_UPGRADE } from '@/lib/constants';
 import { VyapLinkLogo } from '@/components/VyapLinkLogo';
-import { copyTextSafe } from '@/lib/clipboard';
-import { Check, Copy, CreditCard, Loader2, MessageCircle, Sparkles, X } from 'lucide-react';
+import { Check, CreditCard, Loader2, Sparkles, X } from 'lucide-react';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -20,7 +18,6 @@ export function UpgradeModal({ isOpen, onClose, store, initialTier = 'pro' }: Up
   const router = useRouter();
   const [selectedTier, setSelectedTier] = useState<'pro' | 'business'>(initialTier);
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly');
-  const [copiedUpi, setCopiedUpi] = useState(false);
   const [rzpLoading, setRzpLoading] = useState(false);
   const [rzpMessage, setRzpMessage] = useState('');
 
@@ -30,34 +27,6 @@ export function UpgradeModal({ isOpen, onClose, store, initialTier = 'pro' }: Up
   const tierName = selectedTier === 'business' ? 'VyapLink Business' : 'VyapLink Pro';
   const amount =
     cycle === 'monthly' ? tierConfig.monthlyPrice : tierConfig.yearlyPrice;
-  const upiUri = `upi://pay?pa=${encodeURIComponent(
-    tierConfig.upiId
-  )}&pn=${encodeURIComponent(
-    tierConfig.merchantName
-  )}&am=${amount}&cu=INR&tn=${encodeURIComponent(
-    `${selectedTier === 'business' ? 'VyapLinkBiz' : 'VyapLinkPro'}-${store.slug}`
-  )}`;
-
-  const handleCopyUpi = async () => {
-    const ok = await copyTextSafe(tierConfig.upiId);
-    if (ok) {
-      setCopiedUpi(true);
-      setTimeout(() => setCopiedUpi(false), 2500);
-    }
-  };
-
-  const handleConfirmWhatsApp = () => {
-    const text = `Hi VyapLink Team! I just paid ₹${amount} via UPI for *${tierName} (${
-      cycle === 'monthly' ? 'Monthly' : 'Annual'
-    })*.\n\nStore Name: ${store.name}\nStore Link: vyaplink.in/${store.slug}\n\nPlease activate my ${
-      selectedTier === 'business' ? 'Business' : 'Pro'
-    } plan!`;
-    const url = `https://api.whatsapp.com/send?phone=${
-      tierConfig.whatsappNumber
-    }&text=${encodeURIComponent(text)}`;
-    window.location.href = url;
-  };
-
   const razorpayPublicKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
   const handleRazorpayUpgrade = async () => {
@@ -284,71 +253,32 @@ export function UpgradeModal({ isOpen, onClose, store, initialTier = 'pro' }: Up
             ))}
           </div>
 
-          {/* Official VyapLink UPI QR */}
-          <div className="p-4 rounded-2xl bg-dash-bg border border-dash-border flex flex-col items-center text-center space-y-3">
-            <div className="p-3 bg-white rounded-xl border border-dash-border shadow-xs">
-              <QRCodeSVG value={upiUri} size={148} level="M" />
-            </div>
-
-            <div className="space-y-1">
-              <p className="font-price font-extrabold text-lg text-dash-text">
-                Pay ₹{amount.toLocaleString('en-IN')} via UPI
-              </p>
-              <p className="text-[11px] text-dash-muted">
-                Scan with GPay, PhonePe, Paytm, or BHIM
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyUpi}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-dash-border text-xs font-mono font-semibold text-dash-text hover:bg-slate-50 active:scale-95 transition-all"
-            >
-              {copiedUpi ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">UPI ID Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-dash-muted" />
-                  <span>{VYAPLINK_PRO_UPGRADE.upiId}</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Activation Request CTA */}
-          <div className="space-y-2">
-            {razorpayPublicKey && (
+          {/* Instant Razorpay Activation CTA */}
+          <div className="space-y-2.5 pt-2">
+            {razorpayPublicKey ? (
               <button
                 type="button"
                 disabled={rzpLoading}
                 onClick={handleRazorpayUpgrade}
-                className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all disabled:opacity-60"
+                className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all disabled:opacity-60"
               >
                 {rzpLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <CreditCard className="w-4 h-4" />
                 )}
-                <span>Pay ₹{amount.toLocaleString('en-IN')} Online (Razorpay)</span>
+                <span>Pay ₹{amount.toLocaleString('en-IN')} &amp; Activate Instantly</span>
               </button>
+            ) : (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800 text-center">
+                Online checkout is being configured. Contact support to upgrade.
+              </div>
             )}
             {rzpMessage && (
-              <p className="text-[11px] text-center font-semibold text-amber-700">{rzpMessage}</p>
+              <p className="text-xs text-center font-semibold text-emerald-700">{rzpMessage}</p>
             )}
-            <button
-              type="button"
-              onClick={handleConfirmWhatsApp}
-              className="w-full py-3.5 px-4 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-sm active:scale-[0.985] transition-all"
-              style={{ backgroundColor: '#25D366' }}
-            >
-              <MessageCircle className="w-4 h-4 fill-white" />
-              <span>I&apos;ve Paid — Activate via WhatsApp</span>
-            </button>
             <p className="text-[11px] text-center text-dash-muted">
-              Instant manual activation with zero payment gateway fees.
+              Secured by Razorpay (UPI, Cards, Netbanking) • Unlocks automatically after payment.
             </p>
           </div>
         </div>
